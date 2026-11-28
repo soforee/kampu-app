@@ -572,6 +572,14 @@ export interface RegistroPendiente {
   email: string;
 }
 
+export interface PersonaReniec {
+  dni: string;
+  nombres: string;
+  apellidoPaterno: string;
+  apellidoMaterno: string;
+  nombreCompleto: string;
+}
+
 export interface Sesion {
   usuarioId: number | null;
   clienteId: number | null;

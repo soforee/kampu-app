@@ -55,6 +55,9 @@ security:
 
 kampu:
   frontend-url: ${KAMPU_FRONTEND_URL:http://localhost:4200}
+  reniec:
+    url: https://api.decolecta.com
+    token: ${DECOLECTA_TOKEN:}
   mapas:
     buscador-url: https://photon.komoot.io
     osrm-url: https://router.project-osrm.org

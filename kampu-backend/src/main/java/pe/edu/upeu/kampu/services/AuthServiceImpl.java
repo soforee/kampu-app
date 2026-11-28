@@ -46,12 +46,14 @@ public class AuthServiceImpl implements IAuthService {
     private final PasswordEncoder passwordEncoder;
     private final LimiteSolicitudes limite;
     private final CorreoConfirmacionService correoConfirmacion;
+    private final ReniecService reniec;
 
     public AuthServiceImpl(UsuarioSistemaRepository usuarioRepository, ClienteRepository clienteRepository,
                            PortalJdbc portal, PkgSeguridadRepository seguridad, AuditoriaService auditoria,
                            JwtService jwtService, PasswordEncoder passwordEncoder, LimiteSolicitudes limite,
-                           CorreoConfirmacionService correoConfirmacion) {
+                           CorreoConfirmacionService correoConfirmacion, ReniecService reniec) {
         this.correoConfirmacion = correoConfirmacion;
+        this.reniec = reniec;
         this.usuarioRepository = usuarioRepository;
         this.clienteRepository = clienteRepository;
         this.portal = portal;
@@ -182,6 +184,16 @@ public class AuthServiceImpl implements IAuthService {
         if (!Reglas.documentoValido(dto.tipoDocumento(), dto.numeroDocumento())) throw new BusinessException(Reglas.MSG_DOCUMENTO);
         String errorTelefono = Reglas.errorTelefonoPais(dto.telefono());
         if (errorTelefono != null) throw new BusinessException(errorTelefono);
+        if ("DNI".equals(dto.tipoDocumento())) {
+            ReniecService.Consulta consulta = reniec.consultar(dto.numeroDocumento());
+            if (consulta.estado() == ReniecService.Estado.NO_ENCONTRADO) {
+                throw new BusinessException("No encontramos ese DNI en RENIEC. Revisa el número.");
+            }
+            if (consulta.estado() == ReniecService.Estado.ENCONTRADO
+                    && !ReniecService.nombreCoincide(dto.nombreCompleto(), consulta.persona())) {
+                throw new BusinessException("El nombre no coincide con el DNI. Escríbelo como figura en tu documento (nombres y apellidos).");
+            }
+        }
 
         String hash = passwordEncoder.encode(dto.password());
         String token = CorreoConfirmacionService.nuevoToken();
