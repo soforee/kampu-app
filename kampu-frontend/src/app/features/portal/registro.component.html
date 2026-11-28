@@ -40,7 +40,7 @@
         <label class="label req" for="r-nombre">Nombre completo</label>
         <input id="r-nombre" name="nombre" class="field" [(ngModel)]="form.nombreCompleto" maxlength="150" autocomplete="name"
                (blur)="v.tocar('nombre')" [class.field-invalid]="v.error('nombre')">
-        @if (v.error('nombre'); as e) { <p class="field-error">{{ e }}</p> }
+        @if (v.error('nombre'); as e) { <p class="field-error">{{ e }}</p> } @else { <p class="hint">Escríbelo como figura en tu documento: nombres y apellidos.</p> }
       </div>
 
       <div class="grid gap-4 sm:grid-cols-[150px_1fr]">

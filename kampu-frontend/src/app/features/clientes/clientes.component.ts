@@ -10,6 +10,8 @@ import { FormValidacion, telefonoRepetido, V } from '../../core/utils/validacion
 import { ModalComponent } from '../../shared/modal.component';
 import { TelefonoInputComponent } from '../../shared/telefono-input.component';
 import { errorTelefonoPais } from '../../core/utils/paises';
+import { ReniecService } from '../../core/services/reniec.service';
+import { mensajeError } from '../../core/utils/api';
 
 import { PageHeaderComponent } from '../../shared/page-header.component';
 import { BuscadorComponent } from '../../shared/buscador.component';
@@ -23,6 +25,9 @@ import { PaginacionComponent } from '../../shared/paginacion.component';
 export class ClientesComponent {
   store = inject(TourStore);
   private alerts = inject(AlertService);
+  private reniec = inject(ReniecService);
+  buscandoDni = signal(false);
+  avisoDni = signal('');
   gestiona = inject(AuthService).puede('GESTIONAR_CLIENTES');
 
   tipos: TipoDocumentoCliente[] = ['DNI', 'CE', 'PASAPORTE', 'RUC'];
@@ -66,7 +71,26 @@ export class ClientesComponent {
     return filas.slice(pagina * 10, pagina * 10 + 10);
   });
 
-  nuevo() { this.editId = null; this.form = this.vacio(); this.v.reiniciar(); this.abierto.set(true); }
+  nuevo() { this.editId = null; this.form = this.vacio(); this.v.reiniciar(); this.avisoDni.set(''); this.abierto.set(true); }
+
+  dniCompleto() { return /^\d{8}$/.test(this.form.numeroDocumento.trim()); }
+
+  buscarDni() {
+    if (!this.dniCompleto() || this.buscandoDni()) return;
+    this.buscandoDni.set(true);
+    this.avisoDni.set('');
+    this.reniec.consultarDni(this.form.numeroDocumento).subscribe({
+      next: p => {
+        this.form.nombreCompleto = p.nombreCompleto;
+        this.v.tocar('nombre');
+        this.buscandoDni.set(false);
+      },
+      error: err => {
+        this.avisoDni.set(mensajeError(err));
+        this.buscandoDni.set(false);
+      }
+    });
+  }
 
   editar(id: number) {
     const c = this.store.getCliente(id)!;
