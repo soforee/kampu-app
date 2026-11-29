@@ -20,6 +20,7 @@ export class LandingNavbarComponent {
   private sobreOscuro = signal<boolean | null>(null);
   @Input() set fondoOscuro(v: boolean | null) { this.sobreOscuro.set(v); }
   vistaSolida = computed(() => this.menu() || (this.sobreOscuro() === null ? this.solido() : !this.sobreOscuro()));
+  vistaOscura = computed(() => !this.vistaSolida() && this.solido());
 
   links = [
     { href: '#tours', texto: 'Destinos' },

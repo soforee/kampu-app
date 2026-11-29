@@ -207,8 +207,9 @@ body.swal2-toast-shown .swal2-container,
 .modal-saliendo { animation: modal-salir .16s ease-in forwards !important; }
 @keyframes modal-salir { to { opacity: 0; transform: translateY(8px) scale(.98); } }
 
-.pantalla { position: relative; display: flex; min-height: 100vh; min-height: 100svh; flex-direction: column; justify-content: center;
-            padding-top: 6.5rem; padding-bottom: 4rem; scroll-snap-align: start; }
+.pantalla { position: relative; display: flex; flex-direction: column; justify-content: center;
+            padding-top: 6rem; padding-bottom: 4.5rem; scroll-snap-align: start; }
+@media (min-width: 1024px) { .pantalla { padding-top: 7rem; padding-bottom: 5.5rem; } }
 html.secciones { scroll-snap-type: y proximity; }
 
 html.paginas { scroll-behavior: auto; scrollbar-width: none; }

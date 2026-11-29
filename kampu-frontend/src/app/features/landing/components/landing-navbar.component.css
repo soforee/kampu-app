@@ -16,6 +16,14 @@
   box-shadow: 0 8px 30px -18px rgba(38, 46, 15, .35);
 }
 
+.navbar-oscura {
+  background: rgba(26, 32, 10, .78);
+  backdrop-filter: saturate(140%) blur(14px);
+  -webkit-backdrop-filter: saturate(140%) blur(14px);
+  border-bottom-color: rgba(255, 255, 255, .08);
+  box-shadow: 0 8px 30px -18px rgba(0, 0, 0, .5);
+}
+
 .nav-link {
   position: relative;
   font-size: 14px;

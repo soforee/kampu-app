@@ -6,7 +6,7 @@ import { PaqueteTour } from '../../../core/models';
 import { ImagenService } from '../../../core/services/imagen.service';
 import { IconComponent } from '../../../shared/icon.component';
 import { RevelarDirective } from '../../../shared/revelar.directive';
-import { Contacto, TipoTour, TourCard, fotoDePaquete } from '../landing.models';
+import { Contacto, FOTOS_DESTINOS, TipoTour, TourCard, fotoDePaquete } from '../landing.models';
 
 @Component({
   selector: 'app-landing-tours',
@@ -54,6 +54,9 @@ export class LandingToursComponent implements OnChanges, OnDestroy {
 
   @Input() tours: TourCard[] = [];
   @Input() cargando = false;
+  @Input() hayPaquetes = true;
+  ejemplos = ['machu', 'colca', 'laguna-azul'].map(c => FOTOS_DESTINOS.find(f => f.clave === c)!).filter(f => !!f);
+  whatsapp() { return (this.contacto?.telefono ?? '').replace(/\D/g, ''); }
   @Input() hayFiltro = false;
   @Input({ required: true }) contacto!: Contacto;
   @Output() limpiar = new EventEmitter<void>();
