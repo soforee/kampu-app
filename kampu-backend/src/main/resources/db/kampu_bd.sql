@@ -4790,7 +4790,7 @@ SELECT r.reserva_id,
                FROM PAGOS
               WHERE estado_transaccion = 'PENDIENTE'
               GROUP BY reserva_id) pg ON pg.reserva_id = r.reserva_id
- WHERE r.cliente_id = (SELECT PKG_SEGURIDAD_ROLES.cliente_actual() FROM DUAL)
+ WHERE r.cliente_id = PKG_SEGURIDAD_ROLES.cliente_actual()
 WITH READ ONLY;
 
 -- 11.2 VW_RESUMEN_PAQUETES_POR_ROL: una fila por salida, segun el rol de la sesion
@@ -4816,9 +4816,9 @@ SELECT x.*
                NVL(v.reservas_activas, 0) AS reservas_activas,
                NVL(o.operaciones, 0)      AS operaciones,
                g.nombre_completo          AS guia,
-               CASE WHEN (SELECT PKG_SEGURIDAD_ROLES.puede('VER_MONTOS') FROM DUAL) = 1
+               CASE WHEN PKG_SEGURIDAD_ROLES.puede('VER_MONTOS') = 1
                     THEN NVL(v.monto_vendido, 0) END AS monto_vendido,
-               CASE WHEN (SELECT PKG_SEGURIDAD_ROLES.puede('VER_MONTOS') FROM DUAL) = 1
+               CASE WHEN PKG_SEGURIDAD_ROLES.puede('VER_MONTOS') = 1
                     THEN NVL(v.monto_cobrado, 0) END AS monto_cobrado
           FROM SALIDAS_PROGRAMADAS s
           JOIN PAQUETES_TOUR p ON p.paquete_id = s.paquete_id
@@ -4834,7 +4834,7 @@ SELECT x.*
                        FROM OPERACIONES_TRANSPORTE
                       WHERE estado <> 'CANCELADO' AND salida_id IS NOT NULL
                       GROUP BY salida_id) o ON o.salida_id = s.salida_id) x
- WHERE (SELECT PKG_SEGURIDAD_ROLES.rol_actual() FROM DUAL) IN ('ADMIN', 'VENTAS')
+ WHERE PKG_SEGURIDAD_ROLES.rol_actual() IN ('ADMIN', 'VENTAS')
 WITH READ ONLY;
 
 -- 11.3 VW_RESUMEN_CLIENTES: resumen de reservas y saldos por cliente (ADMIN / VENTAS)
@@ -4851,11 +4851,11 @@ SELECT c.cliente_id,
        NVL(x.reservas_activas, 0)  AS reservas_activas,
        NVL(x.reservas_anuladas, 0) AS reservas_anuladas,
        NVL(x.pasajeros, 0)         AS pasajeros,
-       CASE WHEN (SELECT PKG_SEGURIDAD_ROLES.puede('VER_MONTOS') FROM DUAL) = 1
+       CASE WHEN PKG_SEGURIDAD_ROLES.puede('VER_MONTOS') = 1
             THEN NVL(x.monto_comprado, 0) END AS monto_comprado,
-       CASE WHEN (SELECT PKG_SEGURIDAD_ROLES.puede('VER_MONTOS') FROM DUAL) = 1
+       CASE WHEN PKG_SEGURIDAD_ROLES.puede('VER_MONTOS') = 1
             THEN NVL(x.monto_pagado, 0) END   AS monto_pagado,
-       CASE WHEN (SELECT PKG_SEGURIDAD_ROLES.puede('VER_MONTOS') FROM DUAL) = 1
+       CASE WHEN PKG_SEGURIDAD_ROLES.puede('VER_MONTOS') = 1
             THEN NVL(x.saldo, 0) END          AS saldo_pendiente,
        x.ultima_reserva,
        x.proxima_salida
@@ -4876,7 +4876,7 @@ SELECT c.cliente_id,
                FROM RESERVAS r
                JOIN SALIDAS_PROGRAMADAS s ON s.salida_id = r.salida_id
               GROUP BY r.cliente_id) x ON x.cliente_id = c.cliente_id
- WHERE (SELECT PKG_SEGURIDAD_ROLES.puede('VER_CLIENTES') FROM DUAL) = 1
+ WHERE PKG_SEGURIDAD_ROLES.puede('VER_CLIENTES') = 1
 WITH READ ONLY;
 
 -- 11.4 VW_METRICAS_ESTADOS: metricas operativas por modulo/estado y usuarios por rol
@@ -4933,13 +4933,13 @@ SELECT s.salida_id,
                            AND r.estado_reserva IN ('PENDIENTE', 'CONFIRMADA', 'COMPLETADA')
   JOIN PASAJEROS_RESERVA pr ON pr.reserva_id = r.reserva_id
   LEFT JOIN LUGARES l       ON l.lugar_id   = r.lugar_recojo_id
- WHERE (SELECT PKG_SEGURIDAD_ROLES.puede('VER_LOGISTICA') FROM DUAL) = 1
+ WHERE PKG_SEGURIDAD_ROLES.puede('VER_LOGISTICA') = 1
     -- (v11) El guia ve el manifiesto de SUS salidas
-    OR s.guia_id = (SELECT PKG_SEGURIDAD_ROLES.personal_id_actual FROM DUAL)
+    OR s.guia_id = PKG_SEGURIDAD_ROLES.personal_id_actual
     -- El conductor de un traslado de la salida (para el check-in de pasajeros)
     OR EXISTS (SELECT 1 FROM OPERACIONES_TRANSPORTE o
                 WHERE o.salida_id = s.salida_id AND o.estado <> 'CANCELADO'
-                  AND o.conductor_id = (SELECT PKG_SEGURIDAD_ROLES.personal_id_actual FROM DUAL))
+                  AND o.conductor_id = PKG_SEGURIDAD_ROLES.personal_id_actual)
 WITH READ ONLY;
 
 -- 11.6 VW_ALERTAS_OPERACION (+v9): salidas de los proximos 15 dias con lo que falta
@@ -4984,7 +4984,7 @@ SELECT s.salida_id,
               GROUP BY r.salida_id) sol ON sol.salida_id = s.salida_id
  WHERE s.estado IN ('PROGRAMADA', 'GARANTIZADA')
    AND s.fecha_inicio BETWEEN TRUNC(SYSDATE) AND TRUNC(SYSDATE) + 15
-   AND (SELECT PKG_SEGURIDAD_ROLES.puede('VER_LOGISTICA') FROM DUAL) = 1
+   AND PKG_SEGURIDAD_ROLES.puede('VER_LOGISTICA') = 1
 WITH READ ONLY;
 
 -- 11.7 VW_RECOJOS_SALIDA (+v10): lista de recojos del conductor, una fila por reserva,
@@ -5018,12 +5018,12 @@ SELECT s.salida_id,
   LEFT JOIN LUGARES l        ON l.lugar_id   = r.lugar_recojo_id
  WHERE r.estado_reserva IN ('PENDIENTE', 'CONFIRMADA')
    AND s.estado IN ('PROGRAMADA', 'GARANTIZADA')
-   AND ((SELECT PKG_SEGURIDAD_ROLES.puede('VER_LOGISTICA') FROM DUAL) = 1
+   AND (PKG_SEGURIDAD_ROLES.puede('VER_LOGISTICA') = 1
         -- (v11) El guia de la salida y el conductor de alguno de sus traslados
-        OR s.guia_id = (SELECT PKG_SEGURIDAD_ROLES.personal_id_actual FROM DUAL)
+        OR s.guia_id = PKG_SEGURIDAD_ROLES.personal_id_actual
         OR EXISTS (SELECT 1 FROM OPERACIONES_TRANSPORTE o
                     WHERE o.salida_id = s.salida_id AND o.estado <> 'CANCELADO'
-                      AND o.conductor_id = (SELECT PKG_SEGURIDAD_ROLES.personal_id_actual FROM DUAL)))
+                      AND o.conductor_id = PKG_SEGURIDAD_ROLES.personal_id_actual))
 WITH READ ONLY;
 
 CREATE OR REPLACE VIEW VW_RESENAS_PUBLICAS AS
@@ -5068,8 +5068,8 @@ SELECT s.salida_id,
   FROM SALIDAS_PROGRAMADAS s
   JOIN PAQUETES_TOUR p ON p.paquete_id = s.paquete_id
  WHERE s.estado <> 'CANCELADA'
-   AND (SELECT PKG_SEGURIDAD_ROLES.rol_actual FROM DUAL) = 'GUIA'
-   AND s.guia_id = (SELECT PKG_SEGURIDAD_ROLES.personal_id_actual FROM DUAL)
+   AND PKG_SEGURIDAD_ROLES.rol_actual = 'GUIA'
+   AND s.guia_id = PKG_SEGURIDAD_ROLES.personal_id_actual
 WITH READ ONLY;
 
 -- 11.9 (v11) VW_MIS_TRASLADOS_CONDUCTOR: los traslados asignados al conductor con sesion,
@@ -5113,8 +5113,8 @@ SELECT o.operacion_id,
   LEFT JOIN PAQUETES_TOUR p      ON p.paquete_id  = s.paquete_id
   LEFT JOIN PERSONAL g           ON g.personal_id = s.guia_id
  WHERE o.estado <> 'CANCELADO'
-   AND (SELECT PKG_SEGURIDAD_ROLES.rol_actual FROM DUAL) = 'CONDUCTOR'
-   AND o.conductor_id = (SELECT PKG_SEGURIDAD_ROLES.personal_id_actual FROM DUAL)
+   AND PKG_SEGURIDAD_ROLES.rol_actual = 'CONDUCTOR'
+   AND o.conductor_id = PKG_SEGURIDAD_ROLES.personal_id_actual
 WITH READ ONLY;
 
 -- ============================================================================
@@ -5423,6 +5423,7 @@ DECLARE
     v_salida NUMBER;
     v_alto   DATE;
     v_pas    NUMBER;
+    v_lugar  NUMBER;
     v_res    VARCHAR2(30);
 
     FUNCTION f_cliente (p_doc VARCHAR2) RETURN NUMBER IS
@@ -5500,14 +5501,14 @@ BEGIN
     -- R3: Emma, desde el portal, reserva Laguna Azul en 3 dias (salida nueva, 1 de 2 minimos)
     --     e informa su pago: queda PENDIENTE hasta que Ventas lo apruebe.
     PKG_GESTION_PAQUETES_CLIENTE.iniciar_sesion_cliente('emma.schneider@example.com', v_cli);
-    PKG_GESTION_PAQUETES_CLIENTE.reservar(v_cli, f_paquete('Laguna Azul Full Day'), TRUNC(SYSDATE) + 3, 1, v_r3,
-                                          f_lugar('Terminal Terrestre de Tarapoto'));
-    -- (v10) Luego cambia su punto de recojo a su hotel
-    PKG_GESTION_PAQUETES_CLIENTE.cambiar_recojo(v_cli, v_r3, f_lugar('Hotel Centro Tarapoto'));
+    PKG_GESTION_PAQUETES_CLIENTE.reservar(v_cli, f_paquete('Laguna Azul Full Day'), TRUNC(SYSDATE) + 3, 1, v_r3);
     PKG_GESTION_PAQUETES_CLIENTE.registrar_pasajero(v_cli, v_r3, 'Emma Schneider', 'PASAPORTE', 'C4F7K29L1',
                                                     'Alemana', DATE '1989-07-25', v_pas);   -- (v9) desde el portal
     PKG_GESTION_PAQUETES_CLIENTE.iniciar_pago(v_cli, v_r3, 120, 'TARJETA', 'PSR-55120934', v_pago);
     PKG_SEGURIDAD_ROLES.iniciar_sesion('kventas', 'VENTAS');
+    -- (v11) El punto de recojo lo define la agencia: Ventas la recoge en su hotel
+    v_lugar := f_lugar('Hotel Centro Tarapoto');
+    UPDATE RESERVAS SET lugar_recojo_id = v_lugar WHERE reserva_id = v_r3;
 
     -- R4: empresa por telefono: Alto Mayo en la salida que Ventas ya habia abierto
     --     (misma fecha -> misma salida manual). Paga, se confirma y luego se ANULA.
@@ -5804,17 +5805,23 @@ BEGIN
     END;
 
     PKG_SEGURIDAD_ROLES.iniciar_sesion('kadmin', 'ADMIN');
+    -- La misma van en traslados de DOS salidas distintas que se cruzan en horario
+    -- (dentro de una misma salida y dia si se permite compartirla)
+    SAVEPOINT sp_van_doble;
     BEGIN
+        SELECT TRUNC(hora_salida) INTO v_fecha FROM OPERACIONES_TRANSPORTE WHERE codigo_operacion = 'KMP-001';
+        PKG_RESERVAS.reservar(v_valeria, v_laguna, v_fecha, 2, v_r);
         INSERT INTO OPERACIONES_TRANSPORTE (salida_id, origen_id, destino_id, vehiculo_id, conductor_id,
                                             pax_programados, hora_salida, hora_llegada, estado)
-        SELECT o.salida_id, o.destino_id, o.origen_id, o.vehiculo_id,
+        SELECT r.salida_id, o.destino_id, o.origen_id, o.vehiculo_id,
                (SELECT personal_id FROM PERSONAL WHERE numero_documento = '43456901'),
                2, o.hora_salida + INTERVAL '15' MINUTE, o.hora_llegada + INTERVAL '15' MINUTE, 'ASIGNADO'
-          FROM OPERACIONES_TRANSPORTE o
-         WHERE o.codigo_operacion = 'KMP-001';
+          FROM OPERACIONES_TRANSPORTE o, RESERVAS r
+         WHERE o.codigo_operacion = 'KMP-001' AND r.reserva_id = v_r;
         resultado('Misma van en dos traslados a la vez', NULL);
     EXCEPTION WHEN OTHERS THEN resultado('Misma van en dos traslados a la vez', SQLERRM);
     END;
+    ROLLBACK TO sp_van_doble;
 
     -- Personal y flota (v8) ---------------------------------------------------
     BEGIN
