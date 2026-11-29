@@ -464,6 +464,7 @@ export interface RegistroForm {
   telefono: string;
   password: string;
   confirmacion: string;
+  aceptaTerminos: boolean;
 }
 
 export interface PaqueteForm {
@@ -597,7 +598,39 @@ export type Permiso =
   | 'GESTIONAR_CATALOGO' | 'ACTUALIZAR_EJECUCION' | 'VER_RESUMEN'
   | 'VER_LOGISTICA' | 'GESTIONAR_LOGISTICA' | 'VER_OPERACIONES' | 'GESTIONAR_OPERACIONES'
   | 'VER_PAQUETES_PROPIOS' | 'INFORMAR_PAGO'
-  | 'VER_COTIZACIONES' | 'GESTIONAR_COTIZACIONES' | 'VER_ASIGNACIONES_PROPIAS';
+  | 'VER_COTIZACIONES' | 'GESTIONAR_COTIZACIONES' | 'VER_ASIGNACIONES_PROPIAS' | 'MODERAR_RESENAS';
+
+export type EstadoResena = 'PENDIENTE' | 'APROBADA' | 'RECHAZADA';
+
+export interface ResenaPublica {
+  resenaId: number;
+  nombre: string;
+  paquete: string;
+  calificacion: number;
+  comentario: string;
+  fechaViaje: string | null;
+}
+
+export interface ResenaPropia {
+  puedeOpinar: boolean;
+  calificacion: number | null;
+  comentario: string | null;
+  estado: EstadoResena | null;
+}
+
+export interface ResenaModeracion {
+  resenaId: number;
+  reservaId: number;
+  cliente: string;
+  email: string;
+  paquete: string;
+  calificacion: number;
+  comentario: string;
+  estado: EstadoResena;
+  fechaCreacion: string;
+  fechaModeracion: string | null;
+  moderadoPor: string | null;
+}
 
 export type AccionAuditoria = 'CREAR' | 'ACTUALIZAR' | 'ELIMINAR' | 'REGISTRO' | 'LOGIN' | 'LOGOUT' | 'LOGIN_FALLIDO';
 

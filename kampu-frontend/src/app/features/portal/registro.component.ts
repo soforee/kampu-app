@@ -27,7 +27,7 @@ export class RegistroComponent {
 
   tipos: TipoDocumento[] = ['DNI', 'CE', 'PASAPORTE'];
   min = PASSWORD_MIN;
-  form: RegistroForm = { nombreCompleto: '', tipoDocumento: 'DNI', numeroDocumento: '', email: '', telefono: '', password: '', confirmacion: '' };
+  form: RegistroForm = { nombreCompleto: '', tipoDocumento: 'DNI', numeroDocumento: '', email: '', telefono: '', password: '', confirmacion: '', aceptaTerminos: false };
   ver = signal(false);
   cargando = signal(false);
   error = signal('');
@@ -44,7 +44,8 @@ export class RegistroComponent {
       ? `La contraseña debe tener al menos ${PASSWORD_MIN} caracteres.`
       : this.form.password.length > 64 ? 'La contraseña admite máximo 64 caracteres.' : null,
     confirmacion: !this.form.confirmacion ? 'Repite tu contraseña.'
-      : this.form.confirmacion !== this.form.password ? 'Las contraseñas no coinciden.' : null
+      : this.form.confirmacion !== this.form.password ? 'Las contraseñas no coinciden.' : null,
+    terminos: this.form.aceptaTerminos ? null : 'Debes aceptar los términos y condiciones y la política de privacidad.'
   }));
 
   constructor() {

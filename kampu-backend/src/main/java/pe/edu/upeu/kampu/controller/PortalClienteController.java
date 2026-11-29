@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import pe.edu.upeu.kampu.dto.*;
 import pe.edu.upeu.kampu.services.PortalClienteService;
+import pe.edu.upeu.kampu.services.ResenaService;
 
 import java.util.List;
 import java.util.Map;
@@ -15,9 +16,11 @@ import java.util.Map;
 @RequestMapping("/api/v1/portal")
 public class PortalClienteController {
     private final PortalClienteService portalService;
+    private final ResenaService resenaService;
 
-    public PortalClienteController(PortalClienteService portalService) {
+    public PortalClienteController(PortalClienteService portalService, ResenaService resenaService) {
         this.portalService = portalService;
+        this.resenaService = resenaService;
     }
 
     @PreAuthorize("hasAuthority('VER_PAQUETES_PROPIOS')")
@@ -56,6 +59,18 @@ public class PortalClienteController {
     public ResponseEntity<Void> eliminarPasajero(@PathVariable Long pasajeroId) {
         portalService.eliminarPasajero(pasajeroId);
         return ResponseEntity.noContent().build();
+    }
+
+    @PreAuthorize("hasAuthority('VER_PAQUETES_PROPIOS')")
+    @GetMapping("/paquetes/{reservaId}/resena")
+    public ResponseEntity<ResenaDTOs.Propia> miResena(@PathVariable Long reservaId) {
+        return ResponseEntity.ok(resenaService.propia(reservaId));
+    }
+
+    @PreAuthorize("hasAuthority('VER_PAQUETES_PROPIOS')")
+    @PostMapping("/paquetes/{reservaId}/resena")
+    public ResponseEntity<ResenaDTOs.Propia> opinar(@PathVariable Long reservaId, @Valid @RequestBody ResenaDTOs.NuevaResena dto) {
+        return new ResponseEntity<>(resenaService.registrar(reservaId, dto), HttpStatus.CREATED);
     }
 
     @PreAuthorize("hasAuthority('VER_PAQUETES_PROPIOS')")

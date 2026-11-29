@@ -17,11 +17,12 @@ import { BadgeComponent } from '../../shared/badge.component';
 import { IconComponent } from '../../shared/icon.component';
 import { MigasComponent } from '../../shared/migas.component';
 import { PortalHeaderComponent } from './portal-header.component';
+import { OpinionViajeComponent } from './opinion-viaje.component';
 
 @Component({
   selector: 'app-paquete-cliente',
   standalone: true,
-  imports: [FormsModule, RouterLink, DatePipe, DecimalPipe, BadgeComponent, IconComponent, PortalHeaderComponent, MigasComponent],
+  imports: [FormsModule, RouterLink, DatePipe, DecimalPipe, BadgeComponent, IconComponent, PortalHeaderComponent, MigasComponent, OpinionViajeComponent],
   templateUrl: './paquete-cliente.component.html'
 })
 export class PaqueteClienteComponent {
@@ -31,6 +32,7 @@ export class PaqueteClienteComponent {
   private router = inject(Router);
   private locales = inject(CotizacionesLocales);
   private id = Number(this.ruta.snapshot.paramMap.get('id'));
+  reservaId = this.id;
   codigo = (this.ruta.snapshot.paramMap.get('codigo') ?? '').toUpperCase();
   invitado = !!this.codigo;
   private clave: string = ((this.router.getCurrentNavigation()?.extras.state ?? history.state ?? {}) as { clave?: string }).clave

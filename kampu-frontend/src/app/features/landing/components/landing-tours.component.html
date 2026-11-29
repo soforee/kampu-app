@@ -89,7 +89,7 @@
               @if (t.salidaExistente && t.cupos !== null && t.cupos <= 5) {
                 <span class="tour-aviso">{{ t.cupos === 1 ? 'Último cupo' : 'Últimos ' + t.cupos + ' cupos' }}</span>
               }
-              <span class="tour-precio">{{ t.paquete.precioBase | currency:'S/':'symbol':'1.0-0' }}<small> / persona</small></span>
+              <span class="tour-precio"><small class="tour-desde">Desde</small>{{ t.paquete.precioBase | currency:'S/':'symbol':'1.0-0' }}<small> / persona</small></span>
             </div>
 
             <div class="flex flex-1 flex-col p-5">

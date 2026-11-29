@@ -23,7 +23,21 @@ export interface Contacto {
   ciudad: string;
   instagram?: string;
   facebook?: string;
+  tiktok?: string;
+  horario?: string;
+  direccion?: string | null;
+  latitud?: number | null;
+  longitud?: number | null;
+  razonSocial?: string;
+  ruc?: string;
+  registroTurismo?: string;
+  mediosPago?: string[];
 }
+
+export const NOMBRE_MEDIO_PAGO: Record<string, string> = {
+  YAPE: 'Yape', PLIN: 'Plin', TRANSFERENCIA: 'Transferencia bancaria', DEPOSITO: 'Depósito bancario',
+  EFECTIVO: 'Efectivo en oficina', TARJETA: 'Tarjeta en oficina', PASARELA: 'Pago en línea'
+};
 
 export interface FotoDestino {
   clave: string;

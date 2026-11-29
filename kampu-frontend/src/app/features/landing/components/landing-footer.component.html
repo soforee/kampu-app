@@ -14,6 +14,9 @@
                 @case ('Facebook') {
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="h-[18px] w-[18px]"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
                 }
+                @case ('TikTok') {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="h-[18px] w-[18px]"><path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c.4 2.6 2.2 4.4 5 4.6"/></svg>
+                }
                 @case ('WhatsApp') {
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="h-[18px] w-[18px]"><path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"/><path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1"/></svg>
                 }
@@ -30,6 +33,13 @@
           <li><a href="#beneficios" class="footer-link">Por qué elegirnos</a></li>
           <li><a routerLink="/login" class="footer-link">Iniciar sesión</a></li>
           <li><a routerLink="/registro" class="footer-link">Registrarse</a></li>
+          <li><a href="#preguntas" class="footer-link">Preguntas frecuentes</a></li>
+        </ul>
+        <h3 class="footer-titulo mt-9">Legal</h3>
+        <ul class="mt-5 space-y-3 text-sm">
+          <li><a routerLink="/politicas/terminos" class="footer-link">Términos y condiciones</a></li>
+          <li><a routerLink="/politicas/privacidad" class="footer-link">Política de privacidad</a></li>
+          <li><a routerLink="/politicas/reembolsos" class="footer-link">Cancelaciones y reembolsos</a></li>
         </ul>
       </div>
 
@@ -43,14 +53,22 @@
             <li><a [href]="telefonoLink" class="footer-link"><app-icon name="phone" size="w-4 h-4" [trazo]="1.5" />{{ contacto.telefono }}</a></li>
           }
           @if (contacto.ciudad) {
-            <li class="flex items-center gap-2 text-white/80"><app-icon name="map-pin" size="w-4 h-4" [trazo]="1.5" />{{ contacto.ciudad }}</li>
+            <li class="flex items-center gap-2 text-white/80"><app-icon name="map-pin" size="w-4 h-4" [trazo]="1.5" />{{ contacto.direccion ? contacto.direccion + ', ' : '' }}{{ contacto.ciudad }}</li>
+          }
+          @if (contacto.horario) {
+            <li class="flex items-center gap-2 text-white/80"><app-icon name="clock" size="w-4 h-4" [trazo]="1.5" />{{ contacto.horario }}</li>
           }
         </ul>
+        @if (contacto.registroTurismo) {
+          <p class="mt-6 inline-flex items-center gap-2 rounded-lg bg-white/10 px-3 py-2 text-xs font-medium text-white ring-1 ring-white/15">
+            <app-icon name="check-circle" size="w-4 h-4" /> {{ contacto.registroTurismo }}
+          </p>
+        }
       </div>
     </div>
 
     <div class="mt-16 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 py-7 text-xs text-white/65">
-      <p>© {{ anio }} Kampu Tour Manager. Todos los derechos reservados.</p>
+      <p>© {{ anio }} {{ contacto.razonSocial || 'Kampu Tours' }}@if (contacto.ruc) { · RUC {{ contacto.ruc }} }. Todos los derechos reservados.</p>
       <p>Fotos de destinos: Wikimedia Commons (CC BY-SA); el autor de cada una figura junto a la foto.</p>
       <a href="#" class="footer-link !text-xs">Volver arriba ↑</a>
     </div>
