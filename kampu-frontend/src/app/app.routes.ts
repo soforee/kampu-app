@@ -14,6 +14,8 @@ export const routes: Routes = [
   { path: 'cotizacion/:codigo/reserva', loadComponent: () => import('./features/portal/paquete-cliente.component').then(m => m.PaqueteClienteComponent) },
   { path: 'seguimiento', loadComponent: () => import('./features/cotizar/seguimiento.component').then(m => m.SeguimientoComponent) },
   { path: 'registro', loadComponent: () => import('./features/portal/registro.component').then(m => m.RegistroComponent) },
+  { path: 'politicas', redirectTo: 'politicas/terminos', pathMatch: 'full' },
+  { path: 'politicas/:tipo', loadComponent: () => import('./features/politicas/politicas.component').then(m => m.PoliticasComponent) },
   { path: 'confirmar-correo', loadComponent: () => import('./features/portal/confirmar-correo.component').then(m => m.ConfirmarCorreoComponent) },
   { path: 'mi-cuenta', loadComponent: () => import('./features/portal/mis-paquetes.component').then(m => m.MisPaquetesComponent), canActivate: [clienteGuard] },
   { path: 'mi-cuenta/paquetes/:id', loadComponent: () => import('./features/portal/paquete-cliente.component').then(m => m.PaqueteClienteComponent), canActivate: [clienteGuard] },
@@ -46,6 +48,7 @@ export const routes: Routes = [
       { path: 'vehiculos', loadComponent: () => import('./features/recursos/recursos.component').then(m => m.RecursosComponent), data: { ...permiso('VER_LOGISTICA'), seccion: 'vehiculos' } },
       { path: 'proveedores', loadComponent: () => import('./features/recursos/recursos.component').then(m => m.RecursosComponent), data: { ...permiso('VER_LOGISTICA'), seccion: 'proveedores' } },
       { path: 'usuarios', loadComponent: () => import('./features/usuarios/usuarios.component').then(m => m.UsuariosComponent), data: permiso('GESTIONAR_USUARIOS') },
+      { path: 'resenas', loadComponent: () => import('./features/resenas/resenas.component').then(m => m.ResenasComponent), data: permiso('MODERAR_RESENAS') },
       { path: 'auditoria', loadComponent: () => import('./features/auditoria/auditoria.component').then(m => m.AuditoriaComponent), data: permiso('VER_AUDITORIA') }
     ]
   },

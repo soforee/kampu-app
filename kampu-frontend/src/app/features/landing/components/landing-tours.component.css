@@ -40,7 +40,8 @@
 .tour-badge { left: .8rem; background: rgba(255, 255, 255, .92); color: var(--kp-text); backdrop-filter: blur(6px); }
 .tour-aviso { right: .8rem; background: var(--kp-accent); color: #1A200A; }
 .tour-precio { position: absolute; left: .9rem; bottom: .7rem; z-index: 1; color: #fff; font-size: 1.35rem; font-weight: 600; letter-spacing: -.01em; }
-.tour-precio small { font-size: .75rem; font-weight: 500; opacity: .85; }
+.tour-precio small { font-size: .75rem; font-weight: 500; opacity: .9; }
+.tour-desde { display: block; font-size: .7rem !important; font-weight: 600 !important; letter-spacing: .06em; text-transform: uppercase; line-height: 1.2; }
 .tour-credito { position: absolute; right: .7rem; bottom: .55rem; z-index: 1; max-width: 55%; overflow: hidden; text-overflow: ellipsis;
   white-space: nowrap; font-size: 10px; color: rgba(255, 255, 255, .85); opacity: 0; transition: opacity .3s; }
 .tour:hover .tour-credito, .tour-credito:focus-visible { opacity: 1; }

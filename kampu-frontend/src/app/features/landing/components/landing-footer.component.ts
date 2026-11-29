@@ -21,6 +21,7 @@ export class LandingFooterComponent {
     return [
       { nombre: 'Instagram', url: this.contacto.instagram ?? '' },
       { nombre: 'Facebook', url: this.contacto.facebook ?? '' },
+      { nombre: 'TikTok', url: this.contacto.tiktok ?? '' },
       { nombre: 'WhatsApp', url: whatsapp ? 'https://wa.me/' + whatsapp : '' }
     ].filter(r => r.url);
   }

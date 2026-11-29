@@ -1,5 +1,6 @@
 package pe.edu.upeu.kampu.dto;
 
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -28,6 +29,8 @@ public record RegistroRequestDTO(
         @Size(min = 8, max = 64, message = "La contraseña debe tener entre 8 y 64 caracteres.")
         String password,
         @NotBlank(message = "Confirma tu contraseña.")
-        String confirmacion
+        String confirmacion,
+        @AssertTrue(message = "Debes aceptar los términos y condiciones y la política de privacidad.")
+        Boolean aceptaTerminos
 ) {
 }

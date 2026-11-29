@@ -101,6 +101,14 @@
 
       </div>
 
+      <div>
+        <label class="flex items-start gap-2.5 text-sm text-zinc-700" for="r-terminos">
+          <input id="r-terminos" name="terminos" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 accent-brand-600" [(ngModel)]="form.aceptaTerminos" (ngModelChange)="v.tocar('terminos')">
+          <span>Acepto los <a routerLink="/politicas/terminos" target="_blank" class="link">términos y condiciones</a> y la <a routerLink="/politicas/privacidad" target="_blank" class="link">política de privacidad</a>, y autorizo el tratamiento de mis datos para gestionar mis reservas.</span>
+        </label>
+        @if (v.error('terminos'); as e) { <p class="field-error">{{ e }}</p> }
+      </div>
+
       @if (error()) {
         <p class="alert-error" role="alert">{{ error() }}</p>
       }

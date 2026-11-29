@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { AfterViewInit, Component, OnDestroy, computed, inject, signal } from '@angular/core';
-import { PaqueteTour, SalidaProgramada } from '../../core/models';
+import { PaqueteTour, ResenaPublica, SalidaProgramada } from '../../core/models';
 import { API } from '../../core/utils/api';
 import { hoy } from '../../core/utils/date.util';
 import { LandingNavbarComponent } from './components/landing-navbar.component';
@@ -14,7 +14,10 @@ import { LandingPresentacionComponent } from './components/landing-presentacion.
 import { LandingPasosComponent } from './components/landing-pasos.component';
 import { LandingGaleriaComponent } from './components/landing-galeria.component';
 import { LandingCtaComponent } from './components/landing-cta.component';
+import { LandingTestimoniosComponent } from './components/landing-testimonios.component';
+import { LandingPreguntasComponent } from './components/landing-preguntas.component';
 import { Router } from '@angular/router';
+import { Title } from '@angular/platform-browser';
 import { Contacto, FiltroBusqueda, TipoTour, TourCard } from './landing.models';
 
 @Component({
@@ -22,20 +25,24 @@ import { Contacto, FiltroBusqueda, TipoTour, TourCard } from './landing.models';
   standalone: true,
   imports: [LandingNavbarComponent, LandingHeroComponent, LandingSearchComponent, LandingToursComponent,
     LandingBeneficiosComponent, LandingFooterComponent, IconComponent,
-    LandingPresentacionComponent, LandingPasosComponent, LandingGaleriaComponent, LandingCtaComponent],
+    LandingPresentacionComponent, LandingPasosComponent, LandingGaleriaComponent, LandingCtaComponent,
+    LandingTestimoniosComponent, LandingPreguntasComponent],
   templateUrl: './landing.component.html',
   styleUrl: './landing.component.css'
 })
 export class LandingComponent implements AfterViewInit, OnDestroy {
   private http = inject(HttpClient);
 
-  secciones = [
+  resenas = signal<ResenaPublica[]>([]);
+  secciones = computed(() => [
     { id: 'inicio', texto: 'Inicio' }, { id: 'tours', texto: 'Destinos' }, { id: 'nosotros', texto: 'Nosotros' },
     { id: 'como-funciona', texto: 'Cómo funciona' }, { id: 'galeria', texto: 'Galería' },
-    { id: 'beneficios', texto: 'Por qué elegirnos' }, { id: 'contacto', texto: 'Contacto' }
-  ];
+    { id: 'beneficios', texto: 'Por qué elegirnos' },
+    ...(this.resenas().length ? [{ id: 'testimonios', texto: 'Opiniones' }] : []),
+    { id: 'preguntas', texto: 'Preguntas frecuentes' }, { id: 'contacto', texto: 'Contacto' }
+  ]);
   seccionActiva = signal('inicio');
-  indiceActivo = computed(() => this.secciones.findIndex(s => s.id === this.seccionActiva()));
+  indiceActivo = computed(() => this.secciones().findIndex(s => s.id === this.seccionActiva()));
   private oscuras = ['inicio', 'nosotros', 'galeria', 'contacto'];
   fondoOscuro = computed(() => this.modoPaginas() ? this.oscuras.includes(this.seccionActiva()) : null);
   private observador?: IntersectionObserver;
@@ -44,7 +51,7 @@ export class LandingComponent implements AfterViewInit, OnDestroy {
   private animando = false;
   private toqueY: number | null = null;
   private sinMovimiento = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  private readonly paradas = [...this.secciones.map(s => s.id), 'pie'];
+  private get paradas() { return [...this.secciones().map(s => s.id), 'pie']; }
 
   ngAfterViewInit() {
     this.evaluarModo();
@@ -53,7 +60,7 @@ export class LandingComponent implements AfterViewInit, OnDestroy {
     this.observador = new IntersectionObserver(entradas => {
       for (const e of entradas) if (e.isIntersecting) this.seccionActiva.set(e.target.id);
     }, { rootMargin: '-50% 0px -50% 0px' });
-    for (const s of this.secciones) {
+    for (const s of this.secciones()) {
       const el = document.getElementById(s.id);
       if (el) this.observador.observe(el);
     }
@@ -224,7 +231,18 @@ export class LandingComponent implements AfterViewInit, OnDestroy {
   });
 
   constructor() {
+    inject(Title).setTitle('Kampu — Tours y viajes por el Perú');
     this.http.get<Contacto>(`${API}/contacto`).subscribe({ next: c => this.contacto.set(c), error: () => {} });
+    this.http.get<ResenaPublica[]>(`${API}/resenas`).subscribe({
+      next: r => {
+        this.resenas.set(r);
+        setTimeout(() => {
+          const el = document.getElementById('testimonios');
+          if (el) this.observador?.observe(el);
+        });
+      },
+      error: () => {}
+    });
     this.http.get<PaqueteTour[]>(`${API}/paquetes`).subscribe({
       next: lista => {
         this.paquetes.set(lista);

@@ -59,6 +59,7 @@ export class ShellComponent {
     { ruta: '/vehiculos', texto: 'Vehículos', icono: 'truck', permiso: 'VER_LOGISTICA' },
     { ruta: '/proveedores', texto: 'Proveedores', icono: 'map-pin', permiso: 'VER_LOGISTICA' },
     { ruta: '/usuarios', texto: 'Usuarios', icono: 'id', permiso: 'GESTIONAR_USUARIOS' },
+    { ruta: '/resenas', texto: 'Reseñas', icono: 'sparkles', permiso: 'MODERAR_RESENAS' },
     { ruta: '/auditoria', texto: 'Auditoría', icono: 'file-text', permiso: 'VER_AUDITORIA' }
   ];
   menu = computed(() => this.todo.filter(m => (!m.permiso || this.auth.puede(m.permiso)) && (!m.rol || m.rol === this.auth.rol())));
