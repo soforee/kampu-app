@@ -1,29 +1,29 @@
 <section id="tours" class="pantalla bg-white lg:!pb-8 lg:!pt-[5.75rem]">
   <div class="mx-auto w-full max-w-6xl px-5 sm:px-8">
     <div appRevelar data-entra style="--i: 0">
-      <p class="diapo-num"><b>02</b><span>Destinos</span></p>
-      <h2 class="diapo-titulo">Elige tu próximo viaje.</h2>
+      <p class="diapo-num"><b>02</b><span>{{ 'sec.destinos' | t }}</span></p>
+      <h2 class="diapo-titulo">{{ 'tours.titulo' | t }}</h2>
     </div>
 
     @if (cargando || hayPaquetes) {
     <div class="mt-6" appRevelar [retraso]="60" data-entra style="--i: 1"><ng-content /></div>
 
     <div class="mt-6 flex flex-wrap items-center justify-between gap-3" appRevelar [retraso]="80" data-entra style="--i: 2">
-      <nav class="categorias" aria-label="Categorías de tours">
+      <nav class="categorias" [attr.aria-label]="'tours.categorias' | t">
         @for (c of categorias; track c.valor) {
           <button type="button" class="categoria" [class.categoria-activa]="categoria === c.valor" [attr.aria-pressed]="categoria === c.valor"
-                  [attr.title]="c.detalle" (click)="cambiar(c.valor)">
-            {{ c.texto }} <span class="categoria-num">{{ conteos[c.valor] || 0 }}</span>
+                  [attr.title]="c.detalle | t" (click)="cambiar(c.valor)">
+            {{ c.texto | t }} <span class="categoria-num">{{ conteos[c.valor] || 0 }}</span>
           </button>
         }
       </nav>
       <div class="flex items-center gap-2">
         @if (hayFiltro) {
-          <button type="button" class="limpiar" (click)="limpiar.emit()"><app-icon name="x" size="w-4 h-4" /> Quitar filtros</button>
+          <button type="button" class="limpiar" (click)="limpiar.emit()"><app-icon name="x" size="w-4 h-4" /> {{ 'tours.quitar' | t }}</button>
         }
         @if (!cargando && tours.length > 0 && !(alInicio() && alFinal())) {
-          <button type="button" class="flecha hidden sm:grid" (click)="mover(-1)" [disabled]="alInicio()" aria-label="Tours anteriores" data-tip="Anteriores"><app-icon name="arrow-left" size="w-4 h-4" /></button>
-          <button type="button" class="flecha hidden sm:grid" (click)="mover(1)" [disabled]="alFinal()" aria-label="Más tours" data-tip="Siguientes"><app-icon name="arrow-right" size="w-4 h-4" /></button>
+          <button type="button" class="flecha hidden sm:grid" (click)="mover(-1)" [disabled]="alInicio()" [attr.aria-label]="'tours.anteriores' | t" [attr.data-tip]="'tours.tipAnt' | t"><app-icon name="arrow-left" size="w-4 h-4" /></button>
+          <button type="button" class="flecha hidden sm:grid" (click)="mover(1)" [disabled]="alFinal()" [attr.aria-label]="'tours.siguientes' | t" [attr.data-tip]="'tours.tipSig' | t"><app-icon name="arrow-right" size="w-4 h-4" /></button>
         }
       </div>
     </div>
@@ -40,7 +40,7 @@
       </div>
     } @else if (!hayPaquetes) {
       <p class="mt-4 max-w-2xl text-base leading-relaxed" data-entra style="--i: 1; color: var(--kp-muted)">
-        Estamos preparando las próximas salidas. Estos son algunos de los lugares que recorremos; escríbenos y armamos tu viaje.
+        {{ 'tours.preparando' | t }}
       </p>
       <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" data-entra style="--i: 2">
         @for (f of ejemplos; track f.clave) {
@@ -50,46 +50,46 @@
               <h3 class="text-lg font-semibold leading-snug">{{ f.lugar }}</h3>
               <p class="text-sm text-white/90">{{ f.region }}</p>
             </div>
-            <a [href]="f.fuente" target="_blank" rel="noopener" class="ejemplo-credito">Foto: {{ f.autor }} · {{ f.licencia }}</a>
+            <a [href]="f.fuente" target="_blank" rel="noopener" class="ejemplo-credito">{{ 'hero.foto' | t }}: {{ f.autor }} · {{ f.licencia }}</a>
           </article>
         }
       </div>
       <div class="mt-8 flex flex-wrap items-center gap-3">
         @if (whatsapp()) {
           <a [href]="'https://wa.me/' + whatsapp()" target="_blank" rel="noopener" class="tour-reservar !flex-none px-6">
-            <app-icon name="whatsapp" size="w-4 h-4" /> Consultar por WhatsApp
+            <app-icon name="whatsapp" size="w-4 h-4" /> {{ 'tours.whatsapp' | t }}
           </a>
         }
-        <a href="#contacto" class="tour-cotizar !flex-none px-6">Ver contacto</a>
+        <a href="#contacto" class="tour-cotizar !flex-none px-6">{{ 'tours.verContacto' | t }}</a>
       </div>
     } @else if (tours.length === 0) {
       <div class="vacio mt-8">
         <span class="grid h-14 w-14 place-items-center rounded-2xl" style="background: var(--kp-primary-soft); color: var(--kp-primary)"><app-icon name="compass" size="w-7 h-7" [trazo]="1.4" /></span>
         @if (hayFiltro) {
-          <p class="mt-5 text-lg font-semibold">No encontramos tours con esos filtros</p>
-          <p class="mt-1 text-sm" style="color: var(--kp-muted)">Prueba con otro destino, otra fecha u otra categoría.</p>
-          <button type="button" class="limpiar mt-6" (click)="limpiar.emit()">Ver todos los tours</button>
+          <p class="mt-5 text-lg font-semibold">{{ 'tours.sinFiltro' | t }}</p>
+          <p class="mt-1 text-sm" style="color: var(--kp-muted)">{{ 'tours.sinFiltroDet' | t }}</p>
+          <button type="button" class="limpiar mt-6" (click)="limpiar.emit()">{{ 'tours.verTodos' | t }}</button>
         } @else {
-          <p class="mt-5 text-lg font-semibold">Pronto publicaremos nuevos destinos</p>
-          <p class="mt-1 text-sm" style="color: var(--kp-muted)">Escríbenos y te contamos las próximas salidas.</p>
+          <p class="mt-5 text-lg font-semibold">{{ 'tours.pronto' | t }}</p>
+          <p class="mt-1 text-sm" style="color: var(--kp-muted)">{{ 'tours.prontoDet' | t }}</p>
         }
       </div>
     } @else {
-      <div #carrusel class="carrusel mt-6" data-entra style="--i: 3" (scroll)="revisarBordes()" tabindex="0" aria-label="Tours disponibles" role="region">
+      <div #carrusel class="carrusel mt-6" data-entra style="--i: 3" (scroll)="revisarBordes()" tabindex="0" [attr.aria-label]="'tours.disponibles' | t" role="region">
         @for (t of tours; track categoria + '-' + t.paquete.paqueteId; let i = $index) {
           <article class="tour" [style.animation-delay.ms]="i * 70">
             <div class="tour-media">
               @if (imagen(t); as img) {
                 <img [src]="img.src" [alt]="t.paquete.nombre" loading="lazy" class="tour-img" [style.object-position]="img.posicion" (error)="fallo(t)">
-                @if (img.credito) { <a [href]="img.credito.fuente" target="_blank" rel="noopener" class="tour-credito">Foto: {{ img.credito.autor }} · {{ img.credito.licencia }}</a> }
+                @if (img.credito) { <a [href]="img.credito.fuente" target="_blank" rel="noopener" class="tour-credito">{{ 'hero.foto' | t }}: {{ img.credito.autor }} · {{ img.credito.licencia }}</a> }
               } @else {
                 <div class="tour-sin-foto"><app-icon name="mountain" size="w-12 h-12" [trazo]="1.2" /></div>
               }
               <span class="tour-badge"><app-icon name="clock" size="w-3.5 h-3.5" [trazo]="2" /> {{ t.duracion }}</span>
               @if (t.salidaExistente && t.cupos !== null && t.cupos <= 5) {
-                <span class="tour-aviso">{{ t.cupos === 1 ? 'Último cupo' : 'Últimos ' + t.cupos + ' cupos' }}</span>
+                <span class="tour-aviso">{{ t.cupos === 1 ? ('tours.ultimoCupo' | t) : ('tours.ultimosCupos' | t: { n: t.cupos }) }}</span>
               }
-              <span class="tour-precio"><small class="tour-desde">Desde</small>{{ t.paquete.precioBase | currency:'S/':'symbol':'1.0-0' }}<small> / persona</small></span>
+              <span class="tour-precio"><small class="tour-desde">{{ 'tours.desde' | t }}</small>{{ moneda.precio(t.paquete.precioBase) }}<small> {{ 'tours.persona' | t }}</small></span>
             </div>
 
             <div class="flex flex-1 flex-col p-5">
@@ -100,16 +100,16 @@
 
               <dl class="tour-datos">
                 <div>
-                  <dt>{{ t.salidaExistente ? 'Próxima salida' : 'Próxima fecha' }}</dt>
-                  <dd>{{ t.proximaSalida ? fecha(t.proximaSalida) : 'A pedido' }}</dd>
+                  <dt>{{ (t.salidaExistente ? 'tours.proximaSalida' : 'tours.proximaFecha') | t }}</dt>
+                  <dd>{{ t.proximaSalida ? fecha(t.proximaSalida) : ('tours.aPedido' | t) }}</dd>
                 </div>
                 <div>
-                  <dt>Cupos</dt>
+                  <dt>{{ 'tours.cupos' | t }}</dt>
                   <dd>{{ t.cupos ?? '—' }}</dd>
                 </div>
                 @if (t.paquete.horaInicio) {
                   <div>
-                    <dt>Inicio</dt>
+                    <dt>{{ 'tours.inicio' | t }}</dt>
                     <dd>{{ t.paquete.horaInicio }}</dd>
                   </div>
                 }
@@ -118,18 +118,24 @@
               <div class="mt-auto flex items-center gap-2 pt-3.5">
                 @if (reservar(t); as r) {
                   <a [routerLink]="r.ruta" [queryParams]="r.params" class="tour-reservar">
-                    Reservar <app-icon name="arrow-right" size="w-4 h-4" />
+                    {{ 'tours.reservar' | t }} <app-icon name="arrow-right" size="w-4 h-4" />
                   </a>
                 }
-                <button type="button" class="tour-cotizar" (click)="cotizar.emit(t.paquete)" [attr.aria-label]="'Cotizar ' + t.paquete.nombre"
-                        title="Cotiza al instante, sin crear cuenta" data-testid="cotizar">
-                  Cotizar
+                <button type="button" class="tour-cotizar" (click)="cotizar.emit(t.paquete)" [attr.aria-label]="'tours.cotizarAria' | t: { nombre: t.paquete.nombre }"
+                        [attr.title]="'tours.cotizarTip' | t" data-testid="cotizar">
+                  {{ 'tours.cotizar' | t }}
                 </button>
               </div>
             </div>
           </article>
         }
       </div>
+      @if (moneda.moneda() !== 'PEN' || i18n.idioma() !== 'es') {
+        <p class="mt-3 text-xs leading-relaxed" style="color: var(--kp-muted)">
+          @if (moneda.moneda() !== 'PEN') { {{ 'tours.referencial' | t: { moneda: moneda.nombre(), tasa: moneda.tasa().toFixed(2) } }} }
+          @if (i18n.idioma() !== 'es') { {{ 'tours.nombreEnEspanol' | t }} }
+        </p>
+      }
     }
   </div>
 </section>

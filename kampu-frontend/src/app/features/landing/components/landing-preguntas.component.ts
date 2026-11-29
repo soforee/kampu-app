@@ -1,3 +1,5 @@
+import { TraducirPipe } from '../../../core/services/i18n.service';
+import { ClaveTexto } from '../../../core/i18n/textos';
 import { Component, Input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { RevelarDirective } from '../../../shared/revelar.directive';
@@ -5,7 +7,7 @@ import { RevelarDirective } from '../../../shared/revelar.directive';
 @Component({
   selector: 'app-landing-preguntas',
   standalone: true,
-  imports: [RouterLink, RevelarDirective],
+  imports: [TraducirPipe, RouterLink, RevelarDirective],
   styles: [`
     .pregunta { border-bottom: 1px solid var(--kp-border); }
     .pregunta summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.1rem 0;
@@ -22,17 +24,17 @@ import { RevelarDirective } from '../../../shared/revelar.directive';
     <section id="preguntas" class="pantalla" style="background: var(--kp-bg-alt)">
       <div class="mx-auto grid w-full max-w-6xl gap-10 px-5 sm:px-8 lg:grid-cols-[1fr_1.6fr]">
         <div appRevelar data-entra style="--i: 0">
-          <p class="diapo-num"><b>{{ numero }}</b><span>Preguntas</span></p>
-          <h2 class="diapo-titulo">Preguntas frecuentes.</h2>
-          <p class="mt-4 text-base" style="color: var(--kp-muted)">¿No encuentras tu respuesta? Escríbenos y te ayudamos.</p>
+          <p class="diapo-num"><b>{{ numero }}</b><span>{{ 'faq.etiqueta' | t }}</span></p>
+          <h2 class="diapo-titulo">{{ 'faq.titulo' | t }}</h2>
+          <p class="mt-4 text-base" style="color: var(--kp-muted)">{{ 'faq.sub' | t }}</p>
         </div>
         <div data-entra style="--i: 1">
           @for (p of preguntas; track p.pregunta; let i = $index) {
             <details class="pregunta" [attr.open]="i === 0 ? '' : null">
-              <summary>{{ p.pregunta }}</summary>
+              <summary>{{ p.pregunta | t }}</summary>
               <p class="respuesta">
-                {{ p.respuesta }}
-                @if (p.enlace) { <a [routerLink]="p.enlace.ruta">{{ p.enlace.texto }}</a>. }
+                {{ p.respuesta | t }}
+                @if (p.enlace) { <a [routerLink]="p.enlace.ruta">{{ p.enlace.texto | t }}</a>. }
               </p>
             </details>
           }
@@ -44,31 +46,12 @@ import { RevelarDirective } from '../../../shared/revelar.directive';
 export class LandingPreguntasComponent {
   @Input() numero = '07';
 
-  preguntas: { pregunta: string; respuesta: string; enlace?: { ruta: string; texto: string } }[] = [
-    {
-      pregunta: '¿Qué incluye cada paquete?',
-      respuesta: 'Cada paquete detalla lo que incluye en su ficha: traslados, guía, entradas y hospedaje cuando corresponde. Al cotizar puedes sumar servicios adicionales y ver el precio final antes de reservar.'
-    },
-    {
-      pregunta: '¿Necesito crear una cuenta para reservar?',
-      respuesta: 'No. Puedes cotizar sin cuenta y seguir tu cotización con su código y clave. Con una cuenta ves todos tus viajes, pagos y pasajeros en un solo lugar.'
-    },
-    {
-      pregunta: '¿Cómo pago mi reserva?',
-      respuesta: 'Pagas por los medios que figuran en esta página (por ejemplo Yape, Plin o transferencia) e informas el pago con su número de operación desde tu cuenta. Lo validamos y tu reserva se actualiza.'
-    },
-    {
-      pregunta: '¿Puedo cancelar mi reserva?',
-      respuesta: 'Sí. Si aún no pagaste, la anulas al instante desde tu cuenta. Si ya pagaste, envías una solicitud de anulación y la revisamos según nuestra política de cancelaciones y reembolsos. Si nosotros cancelamos una salida, te devolvemos lo pagado.',
-      enlace: { ruta: '/politicas/reembolsos', texto: 'Ver la política de reembolsos' }
-    },
-    {
-      pregunta: '¿Dónde y a qué hora me recogen?',
-      respuesta: 'La agencia asigna tu punto de recojo (por defecto, nuestra oficina) y la hora en que pasa la movilidad. Lo ves en el detalle de tu viaje, dentro de tu cuenta.'
-    },
-    {
-      pregunta: '¿Qué debo llevar?',
-      respuesta: 'Tu documento de identidad (DNI, carné de extranjería o pasaporte), ropa cómoda según el clima del destino, protector solar, repelente y agua. Si un tour necesita algo especial, lo indicamos en su descripción.'
-    }
+  preguntas: { pregunta: ClaveTexto; respuesta: ClaveTexto; enlace?: { ruta: string; texto: ClaveTexto } }[] = [
+    { pregunta: 'faq.1p', respuesta: 'faq.1' },
+    { pregunta: 'faq.2p', respuesta: 'faq.2' },
+    { pregunta: 'faq.3p', respuesta: 'faq.3' },
+    { pregunta: 'faq.4p', respuesta: 'faq.4', enlace: { ruta: '/politicas/reembolsos', texto: 'faq.4link' } },
+    { pregunta: 'faq.5p', respuesta: 'faq.5' },
+    { pregunta: 'faq.6p', respuesta: 'faq.6' }
   ];
 }

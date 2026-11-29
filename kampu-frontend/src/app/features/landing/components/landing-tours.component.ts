@@ -1,4 +1,3 @@
-import { CurrencyPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, Output, ViewChild, inject, signal } from '@angular/core';
@@ -7,11 +6,13 @@ import { ImagenService } from '../../../core/services/imagen.service';
 import { IconComponent } from '../../../shared/icon.component';
 import { RevelarDirective } from '../../../shared/revelar.directive';
 import { Contacto, FOTOS_DESTINOS, TipoTour, TourCard, fotoDePaquete } from '../landing.models';
+import { I18nService, MonedaService, TraducirPipe } from '../../../core/services/i18n.service';
+import { ClaveTexto } from '../../../core/i18n/textos';
 
 @Component({
   selector: 'app-landing-tours',
   standalone: true,
-  imports: [CurrencyPipe, IconComponent, RevelarDirective, RouterLink],
+  imports: [IconComponent, RevelarDirective, RouterLink, TraducirPipe],
   templateUrl: './landing-tours.component.html',
   styleUrl: './landing-tours.component.css'
 })
@@ -65,22 +66,25 @@ export class LandingToursComponent implements OnChanges, OnDestroy {
   @Input() conteos: Record<string, number> = {};
   @Output() categoriaChange = new EventEmitter<TipoTour>();
 
-  categorias: { valor: TipoTour; texto: string; detalle: string }[] = [
-    { valor: '', texto: 'Todos', detalle: 'Todos los tours' },
-    { valor: 'FULL_DAY', texto: 'Full day', detalle: 'Un día' },
-    { valor: 'ESCAPADA', texto: 'Escapadas', detalle: '2 a 3 días' },
-    { valor: 'EXPEDICION', texto: 'Expediciones', detalle: '4 días o más' }
+  categorias: { valor: TipoTour; texto: ClaveTexto; detalle: ClaveTexto }[] = [
+    { valor: '', texto: 'cat.todos', detalle: 'cat.todosDet' },
+    { valor: 'FULL_DAY', texto: 'cat.fullday', detalle: 'cat.fulldayDet' },
+    { valor: 'ESCAPADA', texto: 'cat.escapadas', detalle: 'cat.escapadasDet' },
+    { valor: 'EXPEDICION', texto: 'cat.expediciones', detalle: 'cat.expedicionesDet' }
   ];
+  i18n = inject(I18nService);
+  moneda = inject(MonedaService);
 
   imagenes = inject(ImagenService);
   private auth = inject(AuthService);
   private fallidas = signal<Set<number>>(new Set());
 
   private meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  private monthsEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   fecha(iso: string): string {
     const [y, m, d] = iso.split('-').map(Number);
-    return `${d} ${this.meses[m - 1]} ${y}`;
+    return this.i18n.idioma() === 'en' ? `${this.monthsEn[m - 1]} ${d}, ${y}` : `${d} ${this.meses[m - 1]} ${y}`;
   }
 
   imagen(t: TourCard): { src: string; posicion?: string; credito?: { autor: string; licencia: string; fuente: string } } | null {

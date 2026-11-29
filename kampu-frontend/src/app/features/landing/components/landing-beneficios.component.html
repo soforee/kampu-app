@@ -3,16 +3,16 @@
     <div class="flex items-center px-6 py-16 sm:px-12 lg:pb-16 lg:pt-28 xl:pl-[max(5rem,calc((100vw_-_72rem)/2_+_2rem))]">
       <div class="w-full max-w-xl" appRevelar>
         <div data-entra style="--i: 0">
-          <p class="diapo-num"><b>06</b><span>Por qué elegirnos</span></p>
-          <h2 class="diapo-titulo">Viajar con nosotros es simple.</h2>
+          <p class="diapo-num"><b>06</b><span>{{ 'sec.beneficios' | t }}</span></p>
+          <h2 class="diapo-titulo">{{ 'ben.titulo' | t }}</h2>
         </div>
         <ul class="mt-10 divide-y" style="border-color: var(--kp-border)">
           @for (b of beneficios; track b.titulo; let i = $index) {
             <li class="beneficio" data-entra [style.--i]="i + 1">
               <span class="beneficio-icono"><app-icon [name]="b.icono" size="w-5 h-5" /></span>
               <div>
-                <h3 class="text-lg font-semibold tracking-tight" style="color: var(--kp-text)">{{ b.titulo }}</h3>
-                <p class="mt-1 text-[15px] leading-relaxed" style="color: var(--kp-muted)">{{ b.texto }}</p>
+                <h3 class="text-lg font-semibold tracking-tight" style="color: var(--kp-text)">{{ b.titulo | t }}</h3>
+                <p class="mt-1 text-[15px] leading-relaxed" style="color: var(--kp-muted)">{{ b.texto | t }}</p>
               </div>
             </li>
           }
@@ -25,7 +25,7 @@
       <div class="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/20"></div>
       <figcaption class="absolute bottom-6 left-6 right-6 flex items-end justify-between gap-4 text-white">
         <span class="inline-flex items-center gap-2 text-sm font-medium"><app-icon name="map-pin" size="w-4 h-4" /> {{ foto.lugar }}, {{ foto.region }}</span>
-        <a [href]="foto.fuente" target="_blank" rel="noopener" class="text-[11px] text-white/70 hover:text-white/85">Foto: {{ foto.autor }} · {{ foto.licencia }}</a>
+        <a [href]="foto.fuente" target="_blank" rel="noopener" class="text-[11px] text-white/70 hover:text-white/85">{{ 'hero.foto' | t }}: {{ foto.autor }} · {{ foto.licencia }}</a>
       </figcaption>
     </figure>
   </div>

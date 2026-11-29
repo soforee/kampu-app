@@ -25,6 +25,7 @@ export interface Contacto {
   facebook?: string;
   tiktok?: string;
   horario?: string;
+  horarioEn?: string;
   direccion?: string | null;
   latitud?: number | null;
   longitud?: number | null;

@@ -2,9 +2,9 @@
   <div class="mosaico flex-1">
     <div class="flex flex-col justify-end px-6 pb-10 pt-28 sm:px-10 lg:pb-12">
       <div appRevelar data-entra style="--i: 0">
-        <p class="diapo-num"><b>05</b><span>Galería</span></p>
-        <h2 class="diapo-titulo">Paisajes que te esperan.</h2>
-        <p class="mt-5 max-w-xs text-[15px] leading-relaxed text-white/80">Algunos de los lugares que recorren nuestros tours.</p>
+        <p class="diapo-num"><b>05</b><span>{{ 'sec.galeria' | t }}</span></p>
+        <h2 class="diapo-titulo">{{ 'gal.titulo' | t }}</h2>
+        <p class="mt-5 max-w-xs text-[15px] leading-relaxed text-white/80">{{ 'gal.texto' | t }}</p>
       </div>
     </div>
 
@@ -14,7 +14,7 @@
         <figcaption>
           <span class="block text-sm font-semibold">{{ f.lugar }}</span>
           <span class="block text-xs opacity-80">{{ f.region }}</span>
-          <a [href]="f.fuente" target="_blank" rel="noopener" class="credito mt-1 block text-[10px] hover:underline">Foto: {{ f.autor }} · {{ f.licencia }}</a>
+          <a [href]="f.fuente" target="_blank" rel="noopener" class="credito mt-1 block text-[10px] hover:underline">{{ 'hero.foto' | t }}: {{ f.autor }} · {{ f.licencia }}</a>
         </figcaption>
       </figure>
     }

@@ -1,3 +1,4 @@
+import { TraducirPipe } from '../../../core/services/i18n.service';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { hoy } from '../../../core/utils/date.util';
@@ -7,7 +8,7 @@ import { FiltroBusqueda } from '../landing.models';
 @Component({
   selector: 'app-landing-search',
   standalone: true,
-  imports: [FormsModule, IconComponent],
+  imports: [TraducirPipe, FormsModule, IconComponent],
   templateUrl: './landing-search.component.html',
   styleUrl: './landing-search.component.css'
 })

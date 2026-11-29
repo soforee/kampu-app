@@ -15,7 +15,7 @@ import java.util.Map;
 @RequestMapping("/api/v1/contacto")
 public class ContactoController {
     public record ContactoDTO(String email, String telefono, String ciudad, String instagram, String facebook,
-                              String tiktok, String horario, String direccion, BigDecimal latitud, BigDecimal longitud,
+                              String tiktok, String horario, String horarioEn, String direccion, BigDecimal latitud, BigDecimal longitud,
                               String razonSocial, String ruc, String registroTurismo, List<String> mediosPago) {}
 
     private final JdbcTemplate jdbc;
@@ -29,6 +29,7 @@ public class ContactoController {
                               @Value("${KAMPU_CONTACTO_FACEBOOK:}") String facebook,
                               @Value("${KAMPU_CONTACTO_TIKTOK:}") String tiktok,
                               @Value("${KAMPU_CONTACTO_HORARIO:Lunes a sábado de 9:00 a. m. a 6:00 p. m.}") String horario,
+                              @Value("${KAMPU_CONTACTO_HORARIO_EN:Monday to Saturday, 9:00 a.m. to 6:00 p.m.}") String horarioEn,
                               @Value("${KAMPU_RAZON_SOCIAL:Kampu Tours}") String razonSocial,
                               @Value("${KAMPU_RUC:}") String ruc,
                               @Value("${KAMPU_REGISTRO_TURISMO:}") String registroTurismo,
@@ -36,7 +37,7 @@ public class ContactoController {
         this.jdbc = jdbc;
         this.datos = Map.ofEntries(Map.entry("email", email), Map.entry("telefono", telefono), Map.entry("ciudad", ciudad),
                 Map.entry("instagram", instagram), Map.entry("facebook", facebook), Map.entry("tiktok", tiktok),
-                Map.entry("horario", horario), Map.entry("razonSocial", razonSocial), Map.entry("ruc", ruc),
+                Map.entry("horario", horario), Map.entry("horarioEn", horarioEn), Map.entry("razonSocial", razonSocial), Map.entry("ruc", ruc),
                 Map.entry("registroTurismo", registroTurismo), Map.entry("mediosPago", mediosPago));
     }
 
@@ -58,7 +59,7 @@ public class ContactoController {
         List<String> medios = Arrays.stream(datos.get("mediosPago").split(","))
                 .map(String::trim).filter(s -> !s.isEmpty()).map(String::toUpperCase).toList();
         return new ContactoDTO(datos.get("email"), datos.get("telefono"), datos.get("ciudad"), datos.get("instagram"),
-                datos.get("facebook"), datos.get("tiktok"), datos.get("horario"), direccion, latitud, longitud,
+                datos.get("facebook"), datos.get("tiktok"), datos.get("horario"), datos.get("horarioEn"), direccion, latitud, longitud,
                 datos.get("razonSocial"), datos.get("ruc"), datos.get("registroTurismo"), medios);
     }
 }

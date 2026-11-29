@@ -1,3 +1,4 @@
+import { TraducirPipe } from '../../../core/services/i18n.service';
 import { Component, Input } from '@angular/core';
 import { IconComponent } from '../../../shared/icon.component';
 import { RevelarDirective } from '../../../shared/revelar.directive';
@@ -6,7 +7,7 @@ import { FOTOS_DESTINOS } from '../landing.models';
 @Component({
   selector: 'app-landing-presentacion',
   standalone: true,
-  imports: [IconComponent, RevelarDirective],
+  imports: [TraducirPipe, IconComponent, RevelarDirective],
   templateUrl: './landing-presentacion.component.html'
 })
 export class LandingPresentacionComponent {

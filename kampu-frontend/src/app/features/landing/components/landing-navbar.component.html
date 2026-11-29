@@ -1,43 +1,65 @@
 <header class="navbar" [class.navbar-solida]="vistaSolida()" [class.navbar-oscura]="vistaOscura()" (window:scroll)="alHacerScroll()" (window:resize)="alCambiarTamano()">
-  <nav class="mx-auto flex h-[72px] max-w-6xl items-center justify-between gap-6 px-5 sm:px-8" aria-label="Principal">
-    <a routerLink="/" class="shrink-0" aria-label="Kampu, inicio" (click)="cerrarMenu()">
+  <nav class="mx-auto flex h-[72px] max-w-6xl min-[1500px]:max-w-7xl items-center justify-between gap-4 px-5 sm:px-8" [attr.aria-label]="'nav.principal' | t">
+    <a routerLink="/" class="shrink-0" [attr.aria-label]="'nav.inicio' | t" (click)="cerrarMenu()">
       <app-logo variante="horizontal" [alto]="28" [oscuro]="!(vistaSolida())"
                 [colorCarpa]="vistaSolida() ? '#4B5B1D' : '#FDF8E6'" />
     </a>
 
-    <ul class="hidden flex-1 items-center justify-center gap-9 md:flex">
+    <ul class="hidden flex-1 items-center justify-center gap-6 whitespace-nowrap lg:flex xl:gap-8">
       @for (l of links; track l.href) {
-        <li><a [href]="l.href" class="nav-link">{{ l.texto }}</a></li>
+        <li><a [href]="l.href" class="nav-link">{{ l.clave | t }}</a></li>
       }
     </ul>
 
-    <div class="hidden items-center gap-2.5 md:flex">
-      <a routerLink="/seguimiento" class="nav-btn nav-btn-secundario" data-testid="nav-seguimiento">Mi cotización</a>
-      @if (!auth.autenticado()) { <a routerLink="/registro" class="nav-btn nav-btn-secundario">Registrarse</a> }
-      @else { <a href="#contacto" class="nav-btn nav-btn-secundario">Contacto</a> }
+    <div class="hidden items-center gap-2 lg:flex">
+      <div class="preferencias" role="group" [attr.aria-label]="('pref.idioma' | t) + ' / ' + ('pref.moneda' | t)">
+        <div class="segmento" role="radiogroup" [attr.aria-label]="'pref.idioma' | t">
+          @for (i of idiomas; track i) {
+            <button type="button" role="radio" [attr.aria-checked]="i18n.idioma() === i" [class.activo]="i18n.idioma() === i" (click)="i18n.cambiar(i)" [attr.lang]="i">{{ i.toUpperCase() }}</button>
+          }
+        </div>
+        <label class="sr-only" for="nav-moneda">{{ 'pref.moneda' | t }}</label>
+        <select id="nav-moneda" class="moneda" [value]="moneda.moneda()" (change)="cambiarMoneda($event)">
+          @for (m of monedas; track m.valor) { <option [value]="m.valor">{{ m.texto }}</option> }
+        </select>
+      </div>
+      <a routerLink="/seguimiento" class="nav-btn nav-btn-secundario solo-ancho" data-testid="nav-seguimiento">{{ 'nav.cotizacion' | t }}</a>
+      @if (!auth.autenticado()) { <a routerLink="/registro" class="nav-btn nav-btn-secundario solo-ancho">{{ 'nav.registrarse' | t }}</a> }
+      @else { <a href="#contacto" class="nav-btn nav-btn-secundario solo-ancho">{{ 'nav.contacto' | t }}</a> }
       <a [routerLink]="auth.autenticado() ? auth.inicio() : '/login'" class="nav-btn nav-btn-primario">
         <app-icon name="lock" size="w-4 h-4" [trazo]="1.6" />
-        {{ auth.autenticado() ? (auth.esCliente() ? 'Mis paquetes' : auth.esCampo() ? 'Mis asignaciones' : 'Ir al panel') : 'Iniciar sesión' }}
+        {{ (auth.autenticado() ? (auth.esCliente() ? 'nav.misPaquetes' : auth.esCampo() ? 'nav.misAsignaciones' : 'nav.panel') : 'nav.iniciar') | t }}
       </a>
     </div>
 
     <button type="button" class="nav-toggle" (click)="menu.set(!menu())"
-            [attr.aria-expanded]="menu()" aria-controls="menu-movil" [attr.aria-label]="menu() ? 'Cerrar menú' : 'Abrir menú'">
+            [attr.aria-expanded]="menu()" aria-controls="menu-movil" [attr.aria-label]="(menu() ? 'nav.cerrarMenu' : 'nav.abrirMenu') | t">
       <app-icon [name]="menu() ? 'x' : 'menu'" size="w-6 h-6" />
     </button>
   </nav>
 
   <div id="menu-movil" class="menu-movil" [class.menu-abierto]="menu()">
-    <div class="space-y-1 px-5 pb-6 pt-2">
+    <div class="mx-auto w-full max-w-6xl space-y-1 px-5 pb-6 pt-2 sm:px-8">
+      <div class="solo-movil flex items-center justify-between gap-3 px-4 pb-3">
+        <div class="segmento segmento-claro" role="radiogroup" [attr.aria-label]="'pref.idioma' | t">
+          @for (i of idiomas; track i) {
+            <button type="button" role="radio" [attr.aria-checked]="i18n.idioma() === i" [class.activo]="i18n.idioma() === i" (click)="i18n.cambiar(i)" [attr.lang]="i">{{ i.toUpperCase() }}</button>
+          }
+        </div>
+        <label class="sr-only" for="nav-moneda-movil">{{ 'pref.moneda' | t }}</label>
+        <select id="nav-moneda-movil" class="moneda moneda-clara" [value]="moneda.moneda()" (change)="cambiarMoneda($event)">
+          @for (m of monedas; track m.valor) { <option [value]="m.valor">{{ m.texto }}</option> }
+        </select>
+      </div>
       @for (l of links; track l.href) {
-        <a [href]="l.href" (click)="cerrarMenu()" class="block rounded-xl px-4 py-3 text-[15px] font-bold text-zinc-800 hover:bg-zinc-50">{{ l.texto }}</a>
+        <a [href]="l.href" (click)="cerrarMenu()" class="solo-movil block rounded-xl px-4 py-3 text-[15px] font-bold text-zinc-800 hover:bg-zinc-50">{{ l.clave | t }}</a>
       }
-      <a href="#contacto" (click)="cerrarMenu()" class="block rounded-xl px-4 py-3 text-[15px] font-bold text-zinc-800 hover:bg-zinc-50">Contacto</a>
-      <a routerLink="/seguimiento" class="block rounded-xl px-4 py-3 text-[15px] font-bold text-zinc-800 hover:bg-zinc-50">Seguir mi cotización</a>
-      @if (!auth.autenticado()) { <a routerLink="/registro" class="block rounded-xl px-4 py-3 text-[15px] font-bold text-brand-700 hover:bg-zinc-50">Registrarse</a> }
-      <a [routerLink]="auth.autenticado() ? auth.inicio() : '/login'" class="nav-btn nav-btn-primario mt-3 w-full">
+      <a href="#contacto" (click)="cerrarMenu()" class="block rounded-xl px-4 py-3 text-[15px] font-bold text-zinc-800 hover:bg-zinc-50">{{ 'nav.contacto' | t }}</a>
+      <a routerLink="/seguimiento" class="block rounded-xl px-4 py-3 text-[15px] font-bold text-zinc-800 hover:bg-zinc-50">{{ 'nav.seguirCotizacion' | t }}</a>
+      @if (!auth.autenticado()) { <a routerLink="/registro" class="block rounded-xl px-4 py-3 text-[15px] font-bold text-brand-700 hover:bg-zinc-50">{{ 'nav.registrarse' | t }}</a> }
+      <a [routerLink]="auth.autenticado() ? auth.inicio() : '/login'" class="solo-movil nav-btn nav-btn-primario mt-3 w-full">
         <app-icon name="lock" size="w-4 h-4" [trazo]="1.6" />
-        {{ auth.autenticado() ? (auth.esCliente() ? 'Mis paquetes' : 'Ir al panel') : 'Iniciar sesión' }}
+        {{ (auth.autenticado() ? (auth.esCliente() ? 'nav.misPaquetes' : 'nav.panel') : 'nav.iniciar') | t }}
       </a>
     </div>
   </div>

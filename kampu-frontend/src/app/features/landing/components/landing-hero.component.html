@@ -1,4 +1,4 @@
-<section id="inicio" class="hero" aria-label="Portada" (window:scroll)="alHacerScroll()">
+<section id="inicio" class="hero" [attr.aria-label]="'hero.portada' | t" (window:scroll)="alHacerScroll()">
   <div class="hero-fondo" [style.transform]="'translate3d(0,' + desplazamiento() + 'px,0)'">
     @for (f of fotos; track f.clave; let i = $index) {
       <img [src]="f.src" [alt]="i === indice() ? f.lugar + ', ' + f.region : ''" class="hero-foto" [class.hero-foto-activa]="i === indice()"
@@ -9,38 +9,38 @@
 
   <div class="relative mx-auto flex h-full w-full max-w-6xl flex-col justify-center px-5 pt-20 sm:px-8">
     <h1 data-entra style="--i: 0" class="hero-anim hero-texto max-w-2xl text-[40px] font-semibold leading-[1.06] tracking-tight text-white sm:text-6xl">
-      Viaja por el Perú con quienes lo conocen.
+      {{ 'hero.titulo' | t }}
     </h1>
 
     <p data-entra class="hero-anim hero-texto mt-6 max-w-md text-base leading-relaxed text-white/95 sm:text-lg" style="--i: 1; animation-delay: 150ms">
-      Salidas programadas, guías locales y traslados coordinados.
+      {{ 'hero.subtitulo' | t }}
     </p>
 
     <div data-entra class="hero-anim mt-9 flex flex-wrap items-center gap-x-7 gap-y-4" style="--i: 2; animation-delay: 300ms">
       <a href="#tours" class="cta">{{ textoCta }} <app-icon name="arrow-right" size="w-4 h-4" /></a>
-      <a href="#como-funciona" class="enlace-claro">Cómo funciona</a>
+      <a href="#como-funciona" class="enlace-claro">{{ 'hero.como' | t }}</a>
     </div>
   </div>
 
   <div class="absolute inset-x-0 bottom-8 z-10">
     <div class="mx-auto flex max-w-6xl items-end justify-between gap-6 px-5 sm:px-8">
-      <ol class="flex gap-1.5" aria-label="Fotos de la portada">
+      <ol class="flex gap-1.5" [attr.aria-label]="'hero.fotos' | t">
         @for (f of fotos; track f.clave; let i = $index) {
           <li>
             <button type="button" class="indicador" [class.indicador-activo]="i === indice()" (click)="ir(i)"
-                    [attr.aria-label]="'Ver ' + f.lugar" [attr.aria-current]="i === indice() ? 'true' : null">
+                    [attr.aria-label]="'hero.ver' | t: { lugar: f.lugar }" [attr.aria-current]="i === indice() ? 'true' : null">
               <span class="indicador-barra"></span>
             </button>
           </li>
         }
       </ol>
       <a [href]="fotos[indice()].fuente" target="_blank" rel="noopener" class="credito">
-        {{ fotos[indice()].lugar }} · Foto: {{ fotos[indice()].autor }} · {{ fotos[indice()].licencia }}
+        {{ fotos[indice()].lugar }} · {{ 'hero.foto' | t }}: {{ fotos[indice()].autor }} · {{ fotos[indice()].licencia }}
       </a>
     </div>
   </div>
 
-  <a href="#tours" class="bajar" aria-label="Ir a los destinos">
+  <a href="#tours" class="bajar" [attr.aria-label]="'hero.bajar' | t">
     <span class="bajar-raton"><span class="bajar-rueda"></span></span>
   </a>
 </section>

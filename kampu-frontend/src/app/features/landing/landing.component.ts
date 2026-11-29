@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { AfterViewInit, Component, OnDestroy, computed, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, OnDestroy, computed, effect, inject, signal } from '@angular/core';
 import { PaqueteTour, ResenaPublica, SalidaProgramada } from '../../core/models';
 import { API } from '../../core/utils/api';
 import { hoy } from '../../core/utils/date.util';
@@ -17,7 +17,9 @@ import { LandingCtaComponent } from './components/landing-cta.component';
 import { LandingTestimoniosComponent } from './components/landing-testimonios.component';
 import { LandingPreguntasComponent } from './components/landing-preguntas.component';
 import { Router } from '@angular/router';
-import { Title } from '@angular/platform-browser';
+import { Meta, Title } from '@angular/platform-browser';
+import { I18nService, TraducirPipe } from '../../core/services/i18n.service';
+import { ClaveTexto } from '../../core/i18n/textos';
 import { Contacto, FiltroBusqueda, TipoTour, TourCard } from './landing.models';
 
 @Component({
@@ -26,7 +28,7 @@ import { Contacto, FiltroBusqueda, TipoTour, TourCard } from './landing.models';
   imports: [LandingNavbarComponent, LandingHeroComponent, LandingSearchComponent, LandingToursComponent,
     LandingBeneficiosComponent, LandingFooterComponent, IconComponent,
     LandingPresentacionComponent, LandingPasosComponent, LandingGaleriaComponent, LandingCtaComponent,
-    LandingTestimoniosComponent, LandingPreguntasComponent],
+    LandingTestimoniosComponent, LandingPreguntasComponent, TraducirPipe],
   templateUrl: './landing.component.html',
   styleUrl: './landing.component.css'
 })
@@ -34,12 +36,13 @@ export class LandingComponent implements AfterViewInit, OnDestroy {
   private http = inject(HttpClient);
 
   resenas = signal<ResenaPublica[]>([]);
-  secciones = computed(() => [
-    { id: 'inicio', texto: 'Inicio' }, { id: 'tours', texto: 'Destinos' }, { id: 'nosotros', texto: 'Nosotros' },
-    { id: 'como-funciona', texto: 'Cómo funciona' }, { id: 'galeria', texto: 'Galería' },
-    { id: 'beneficios', texto: 'Por qué elegirnos' },
-    ...(this.resenas().length ? [{ id: 'testimonios', texto: 'Opiniones' }] : []),
-    { id: 'preguntas', texto: 'Preguntas frecuentes' }, { id: 'contacto', texto: 'Contacto' }
+  i18n = inject(I18nService);
+  secciones = computed<{ id: string; texto: ClaveTexto }[]>(() => [
+    { id: 'inicio', texto: 'sec.inicio' }, { id: 'tours', texto: 'sec.destinos' }, { id: 'nosotros', texto: 'sec.nosotros' },
+    { id: 'como-funciona', texto: 'sec.como' }, { id: 'galeria', texto: 'sec.galeria' },
+    { id: 'beneficios', texto: 'sec.beneficios' },
+    ...(this.resenas().length ? [{ id: 'testimonios', texto: 'sec.opiniones' as ClaveTexto }] : []),
+    { id: 'preguntas', texto: 'sec.preguntas' }, { id: 'contacto', texto: 'sec.contacto' }
   ]);
   seccionActiva = signal('inicio');
   indiceActivo = computed(() => this.secciones().findIndex(s => s.id === this.seccionActiva()));
@@ -231,7 +234,13 @@ export class LandingComponent implements AfterViewInit, OnDestroy {
   });
 
   constructor() {
-    inject(Title).setTitle('Kampu — Tours y viajes por el Perú');
+    const titulo = inject(Title), meta = inject(Meta);
+    effect(() => {
+      titulo.setTitle(this.i18n.t('seo.titulo'));
+      meta.updateTag({ name: 'description', content: this.i18n.t('seo.descripcion') });
+      meta.updateTag({ property: 'og:title', content: this.i18n.t('seo.titulo') });
+      meta.updateTag({ property: 'og:locale', content: this.i18n.idioma() === 'en' ? 'en_US' : 'es_PE' });
+    });
     this.http.get<Contacto>(`${API}/contacto`).subscribe({ next: c => this.contacto.set(c), error: () => {} });
     this.http.get<ResenaPublica[]>(`${API}/resenas`).subscribe({
       next: r => {
@@ -285,9 +294,9 @@ export class LandingComponent implements AfterViewInit, OnDestroy {
   }
 
   private duracion(p: PaqueteTour): string {
-    const dias = p.dias === 1 ? '1 día' : `${p.dias} días`;
+    const dias = p.dias === 1 ? this.i18n.t('dur.dia') : this.i18n.t('dur.dias', { n: p.dias });
     if (!p.noches) return dias;
-    return `${dias} · ${p.noches === 1 ? '1 noche' : p.noches + ' noches'}`;
+    return `${dias} · ${p.noches === 1 ? this.i18n.t('dur.noche') : this.i18n.t('dur.noches', { n: p.noches })}`;
   }
 
   private proximaFecha(p: PaqueteTour, desde: string): { fecha: string | null; cupos: number | null; existente: boolean } {
