@@ -5,6 +5,7 @@
       <h2 class="diapo-titulo">Elige tu próximo viaje.</h2>
     </div>
 
+    @if (cargando || hayPaquetes) {
     <div class="mt-6" appRevelar [retraso]="60" data-entra style="--i: 1"><ng-content /></div>
 
     <div class="mt-6 flex flex-wrap items-center justify-between gap-3" appRevelar [retraso]="80" data-entra style="--i: 2">
@@ -26,6 +27,7 @@
         }
       </div>
     </div>
+    }
 
     @if (cargando) {
       <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -35,6 +37,30 @@
             <div class="space-y-3 p-5"><div class="h-4 w-2/3 animate-pulse rounded bg-zinc-100"></div><div class="h-3 w-1/2 animate-pulse rounded bg-zinc-100"></div></div>
           </div>
         }
+      </div>
+    } @else if (!hayPaquetes) {
+      <p class="mt-4 max-w-2xl text-base leading-relaxed" data-entra style="--i: 1; color: var(--kp-muted)">
+        Estamos preparando las próximas salidas. Estos son algunos de los lugares que recorremos; escríbenos y armamos tu viaje.
+      </p>
+      <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" data-entra style="--i: 2">
+        @for (f of ejemplos; track f.clave) {
+          <article class="ejemplo">
+            <img [src]="f.src" [alt]="f.lugar + ', ' + f.region" loading="lazy" class="ejemplo-img">
+            <div class="ejemplo-texto">
+              <h3 class="text-lg font-semibold leading-snug">{{ f.lugar }}</h3>
+              <p class="text-sm text-white/90">{{ f.region }}</p>
+            </div>
+            <a [href]="f.fuente" target="_blank" rel="noopener" class="ejemplo-credito">Foto: {{ f.autor }} · {{ f.licencia }}</a>
+          </article>
+        }
+      </div>
+      <div class="mt-8 flex flex-wrap items-center gap-3">
+        @if (whatsapp()) {
+          <a [href]="'https://wa.me/' + whatsapp()" target="_blank" rel="noopener" class="tour-reservar !flex-none px-6">
+            <app-icon name="whatsapp" size="w-4 h-4" /> Consultar por WhatsApp
+          </a>
+        }
+        <a href="#contacto" class="tour-cotizar !flex-none px-6">Ver contacto</a>
       </div>
     } @else if (tours.length === 0) {
       <div class="vacio mt-8">

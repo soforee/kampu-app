@@ -3,7 +3,7 @@
 <main (window:resize)="evaluarModo()" (window:keydown)="tecla($event)" (window:touchstart)="toqueInicio($event)" (window:touchend)="toqueFin($event)" (document:click)="enlace($event)">
   <app-landing-hero [totalTours]="totalActivos()" [totalSalidas]="totalSalidas()" />
 
-  <app-landing-tours [tours]="tours()" [cargando]="cargando()" [hayFiltro]="hayFiltro()" [contacto]="contacto()"
+  <app-landing-tours [tours]="tours()" [cargando]="cargando()" [hayPaquetes]="totalActivos() > 0" [hayFiltro]="hayFiltro()" [contacto]="contacto()"
                      [categoria]="filtro().tipo" [conteos]="conteos()" (categoriaChange)="cambiarCategoria($event)" (limpiar)="limpiar()"
                      (cotizar)="cotizar($event)">
     <app-landing-search [destinos]="destinos()" [valores]="filtro()" (buscar)="buscar($event)" />

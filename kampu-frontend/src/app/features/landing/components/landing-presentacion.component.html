@@ -5,7 +5,7 @@
       <div class="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/25"></div>
       <figcaption class="absolute bottom-6 left-6 right-6 flex items-end justify-between gap-4 text-white">
         <span class="inline-flex items-center gap-2 text-sm font-medium"><app-icon name="map-pin" size="w-4 h-4" /> {{ foto.lugar }}, {{ foto.region }}</span>
-        <a [href]="foto.fuente" target="_blank" rel="noopener" class="text-[11px] text-white/55 hover:text-white/85">Foto: {{ foto.autor }} · {{ foto.licencia }}</a>
+        <a [href]="foto.fuente" target="_blank" rel="noopener" class="text-[11px] text-white/70 hover:text-white/85">Foto: {{ foto.autor }} · {{ foto.licencia }}</a>
       </figcaption>
     </figure>
 
@@ -15,24 +15,32 @@
           <p class="diapo-num"><b>03</b><span>Nosotros</span></p>
           <h2 class="diapo-titulo">Organizamos cada detalle de tu viaje.</h2>
         </div>
-        <p class="mt-6 text-base leading-relaxed text-white/70" data-entra style="--i: 1">
+        <p class="mt-6 text-base leading-relaxed text-white/85" data-entra style="--i: 1">
           Programamos las salidas, asignamos guías y coordinamos cada traslado — del aeropuerto al hotel y del hotel a cada atractivo —
           para que tu única tarea sea disfrutar.
         </p>
+        @if (tours > 0) {
         <dl class="mt-12 grid grid-cols-3 gap-6 border-t border-white/10 pt-8" data-entra style="--i: 2">
           <div class="flex flex-col-reverse">
-            <dt class="mt-2 text-sm text-white/60">Tours activos</dt>
+            <dt class="mt-2 text-sm text-white/80">Tours activos</dt>
             <dd class="text-5xl font-semibold tracking-tight tabular-nums text-leaf-400 xl:text-6xl">{{ tours }}</dd>
           </div>
           <div class="flex flex-col-reverse">
-            <dt class="mt-2 text-sm text-white/60">Salidas abiertas</dt>
+            <dt class="mt-2 text-sm text-white/80">Salidas abiertas</dt>
             <dd class="text-5xl font-semibold tracking-tight tabular-nums text-leaf-400 xl:text-6xl">{{ salidas }}</dd>
           </div>
           <div class="flex flex-col-reverse">
-            <dt class="mt-2 text-sm text-white/60">Cupos libres</dt>
+            <dt class="mt-2 text-sm text-white/80">Cupos libres</dt>
             <dd class="text-5xl font-semibold tracking-tight tabular-nums text-leaf-400 xl:text-6xl">{{ cupos }}</dd>
           </div>
         </dl>
+        } @else {
+        <ul class="mt-12 grid gap-4 border-t border-white/10 pt-8 text-[15px] text-white/90 sm:grid-cols-3" data-entra style="--i: 2">
+          <li class="flex items-start gap-2"><app-icon name="compass" size="w-5 h-5" /> Guías locales</li>
+          <li class="flex items-start gap-2"><app-icon name="truck" size="w-5 h-5" /> Traslados coordinados</li>
+          <li class="flex items-start gap-2"><app-icon name="calendar" size="w-5 h-5" /> Salidas programadas</li>
+        </ul>
+        }
       </div>
     </div>
   </div>

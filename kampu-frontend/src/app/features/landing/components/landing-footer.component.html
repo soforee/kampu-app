@@ -3,7 +3,7 @@
     <div class="grid gap-12 md:grid-cols-[1.4fr_1fr_1fr]">
       <div>
         <app-logo variante="horizontal" [alto]="30" [oscuro]="true" colorCarpa="#FDF8E6" />
-        <p class="mt-5 max-w-xs text-sm leading-relaxed text-white/60">Tours y aventuras con salidas programadas. Te ayudamos a elegir el viaje ideal.</p>
+        <p class="mt-5 max-w-xs text-sm leading-relaxed text-white/80">Tours y aventuras con salidas programadas. Te ayudamos a elegir el viaje ideal.</p>
         <div class="mt-7 flex gap-2.5">
           @for (r of redes; track r.nombre) {
             <a [href]="r.url" target="_blank" rel="noopener" class="red" [attr.aria-label]="r.nombre">
@@ -43,13 +43,13 @@
             <li><a [href]="telefonoLink" class="footer-link"><app-icon name="phone" size="w-4 h-4" [trazo]="1.5" />{{ contacto.telefono }}</a></li>
           }
           @if (contacto.ciudad) {
-            <li class="flex items-center gap-2 text-white/60"><app-icon name="map-pin" size="w-4 h-4" [trazo]="1.5" />{{ contacto.ciudad }}</li>
+            <li class="flex items-center gap-2 text-white/80"><app-icon name="map-pin" size="w-4 h-4" [trazo]="1.5" />{{ contacto.ciudad }}</li>
           }
         </ul>
       </div>
     </div>
 
-    <div class="mt-16 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 py-7 text-xs text-white/45">
+    <div class="mt-16 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 py-7 text-xs text-white/65">
       <p>© {{ anio }} Kampu Tour Manager. Todos los derechos reservados.</p>
       <p>Fotos de destinos: Wikimedia Commons (CC BY-SA); el autor de cada una figura junto a la foto.</p>
       <a href="#" class="footer-link !text-xs">Volver arriba ↑</a>
