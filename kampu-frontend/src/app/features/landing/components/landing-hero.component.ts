@@ -1,11 +1,12 @@
-import { Component, Input, OnDestroy, OnInit, signal } from '@angular/core';
+import { TraducirPipe, I18nService } from '../../../core/services/i18n.service';
+import { Component, Input, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { IconComponent } from '../../../shared/icon.component';
 import { FOTOS_DESTINOS } from '../landing.models';
 
 @Component({
   selector: 'app-landing-hero',
   standalone: true,
-  imports: [IconComponent],
+  imports: [TraducirPipe, IconComponent],
   templateUrl: './landing-hero.component.html',
   styleUrl: './landing-hero.component.css'
 })
@@ -43,9 +44,11 @@ export class LandingHeroComponent implements OnInit, OnDestroy {
     if (y < window.innerHeight) this.desplazamiento.set(Math.round(y * 0.25));
   }
 
+  private i18n = inject(I18nService);
+
   get textoCta(): string {
-    if (this.totalTours === 1) return 'Ver 1 tour';
-    if (this.totalTours > 1) return `Ver ${this.totalTours} tours`;
-    return 'Ver tours';
+    if (this.totalTours === 1) return this.i18n.t('hero.cta1');
+    if (this.totalTours > 1) return this.i18n.t('hero.ctaN', { n: this.totalTours });
+    return this.i18n.t('hero.cta0');
   }
 }

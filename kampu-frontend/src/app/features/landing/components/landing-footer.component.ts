@@ -1,4 +1,5 @@
-import { Component, Input } from '@angular/core';
+import { I18nService, TraducirPipe } from '../../../core/services/i18n.service';
+import { Component, Input, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IconComponent } from '../../../shared/icon.component';
 import { LogoComponent } from '../../../shared/logo.component';
@@ -7,7 +8,7 @@ import { Contacto } from '../landing.models';
 @Component({
   selector: 'app-landing-footer',
   standalone: true,
-  imports: [RouterLink, IconComponent, LogoComponent],
+  imports: [TraducirPipe, RouterLink, IconComponent, LogoComponent],
   templateUrl: './landing-footer.component.html',
   styleUrl: './landing-footer.component.css'
 })
@@ -15,6 +16,7 @@ export class LandingFooterComponent {
   @Input({ required: true }) contacto!: Contacto;
 
   anio = new Date().getFullYear();
+  i18n = inject(I18nService);
 
   get redes(): { nombre: string; url: string }[] {
     const whatsapp = this.contacto.telefono.replace(/\D/g, '');

@@ -1,3 +1,5 @@
+import { ClaveTexto } from '../../../core/i18n/textos';
+import { TraducirPipe, I18nService } from '../../../core/services/i18n.service';
 import { Component, Input, OnChanges, inject } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
@@ -9,7 +11,7 @@ import { Contacto, NOMBRE_MEDIO_PAGO } from '../landing.models';
 @Component({
   selector: 'app-landing-cta',
   standalone: true,
-  imports: [RouterLink, IconComponent, RevelarDirective],
+  imports: [TraducirPipe, RouterLink, IconComponent, RevelarDirective],
   templateUrl: './landing-cta.component.html'
 })
 export class LandingCtaComponent implements OnChanges {
@@ -34,7 +36,13 @@ export class LandingCtaComponent implements OnChanges {
     this.enlaceMapa = `https://www.openstreetmap.org/?mlat=${lat.toFixed(6)}&mlon=${lng.toFixed(6)}#map=17/${lat.toFixed(6)}/${lng.toFixed(6)}`;
   }
 
+  private i18n = inject(I18nService);
+
+  horario(): string {
+    return this.i18n.idioma() === 'en' && this.contacto?.horarioEn ? this.contacto.horarioEn : this.contacto?.horario ?? '';
+  }
+
   medios(): string[] {
-    return (this.contacto?.mediosPago ?? []).map(m => NOMBRE_MEDIO_PAGO[m] ?? m);
+    return (this.contacto?.mediosPago ?? []).map(m => NOMBRE_MEDIO_PAGO[m] ? this.i18n.t(('medio.' + m) as ClaveTexto) : m);
   }
 }

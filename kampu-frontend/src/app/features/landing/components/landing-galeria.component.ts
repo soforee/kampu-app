@@ -1,3 +1,4 @@
+import { TraducirPipe } from '../../../core/services/i18n.service';
 import { Component } from '@angular/core';
 import { RevelarDirective } from '../../../shared/revelar.directive';
 import { FOTOS_DESTINOS } from '../landing.models';
@@ -5,7 +6,7 @@ import { FOTOS_DESTINOS } from '../landing.models';
 @Component({
   selector: 'app-landing-galeria',
   standalone: true,
-  imports: [RevelarDirective],
+  imports: [TraducirPipe, RevelarDirective],
   templateUrl: './landing-galeria.component.html',
   styles: [`
     .mosaico { display: grid; grid-template-columns: repeat(2, 1fr); grid-auto-rows: 190px; gap: 3px; }
