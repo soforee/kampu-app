@@ -105,7 +105,7 @@ export class PaquetesComponent {
 
   private vacio(): PaqueteForm {
     return { nombre: '', descripcion: '', precioBase: null, dias: 1, noches: 0, imagen: '', estado: 'ACTIVO',
-      cupoPorDefecto: 12, minimoPasajeros: 2, diasOperacion: '1111111', anticipacionMinHoras: 48, horaInicio: '08:00', serviciosIncluidos: '' };
+      cupoPorDefecto: 12, minimoPasajeros: 2, diasOperacion: '1111111', anticipacionMinHoras: 48, horaInicio: '08:00', serviciosIncluidos: '', serviciosNoIncluidos: '' };
   }
 
   opera(i: number) { return this.form.diasOperacion.charAt(i) === '1'; }
@@ -208,7 +208,8 @@ export class PaquetesComponent {
       nombre: p.nombre, descripcion: p.descripcion, precioBase: p.precioBase, dias: p.dias, noches: p.noches,
       imagen: this.imagenes.url(p.imagen) ? p.imagen : '', estado: p.estado,
       cupoPorDefecto: p.cupoPorDefecto, minimoPasajeros: p.minimoPasajeros, diasOperacion: p.diasOperacion,
-      anticipacionMinHoras: p.anticipacionMinHoras, horaInicio: p.horaInicio, serviciosIncluidos: p.serviciosIncluidos ?? ''
+      anticipacionMinHoras: p.anticipacionMinHoras, horaInicio: p.horaInicio, serviciosIncluidos: p.serviciosIncluidos ?? '',
+      serviciosNoIncluidos: p.serviciosNoIncluidos ?? ''
     };
     this.itinerario.set([]);
     this.cargarItinerario(p.paqueteId);
@@ -251,7 +252,8 @@ export class PaquetesComponent {
       nombre: f.nombre.trim(), descripcion: (f.descripcion ? f.descripcion : '').trim(), precioBase: f.precioBase ?? 0,
       dias: f.dias, noches: f.noches, imagen: imagen, estado: f.estado,
       cupoPorDefecto: f.cupoPorDefecto, minimoPasajeros: f.minimoPasajeros, diasOperacion: f.diasOperacion,
-      anticipacionMinHoras: f.anticipacionMinHoras, horaInicio: f.horaInicio, serviciosIncluidos: (f.serviciosIncluidos ?? '').trim()
+      anticipacionMinHoras: f.anticipacionMinHoras, horaInicio: f.horaInicio, serviciosIncluidos: (f.serviciosIncluidos ?? '').trim(),
+      serviciosNoIncluidos: (f.serviciosNoIncluidos ?? '').trim()
     };
     const editando = this.editId !== null;
     this.store.guardarPaquete(datos, this.editId).subscribe({

@@ -47,6 +47,14 @@ public final class CotizacionDtos {
                                    @NotNull(message = "Faltan los datos del pasajero.") @Valid PasajeroRequestDTO pasajero) {
     }
 
+    public record DatosViajeInvitado(@Size(max = 40) String clave,
+                                     @NotNull(message = "Faltan los datos del viaje.") @Valid DatosViajeDTO datos) {
+    }
+
+    public record VueloInvitado(@Size(max = 40) String clave,
+                                @NotNull(message = "Faltan los datos del vuelo.") @Valid VueloRequestDTO vuelo) {
+    }
+
     public record PagoInvitado(@Size(max = 40) String clave,
                                @NotNull(message = "Faltan los datos del pago.") @Valid InformarPagoRequestDTO pago) {
     }

@@ -33,7 +33,9 @@ public record ReservaDTO(
         Long lugarRecojoId,
         String puntoRecojo,
         LocalDateTime boletaEnviadaEn,
-        Long solicitudPendienteId
+        Long solicitudPendienteId,
+        String vueloNumero,
+        LocalDateTime vueloLlegada
 ) {
     public static ReservaDTO desde(Reserva r, Long paqueteId, int pasajeros, String usuarioAnula, String usuarioRegistra,
                                    String puntoRecojo, Long solicitudPendienteId) {
@@ -46,6 +48,7 @@ public record ReservaDTO(
                 r.getMontoAdicionales() == null ? BigDecimal.ZERO : r.getMontoAdicionales(), total, pagado, saldo,
                 r.getEstadoReserva(), r.getEstadoPago(), r.getCanal(), r.getObservaciones() == null ? "" : r.getObservaciones(),
                 r.getFormaReembolso(), r.getMotivoAnulacion(), r.getFechaAnulacion(), r.getUsuarioAnulaId(), usuarioAnula,
-                usuarioRegistra, r.getLugarRecojoId(), puntoRecojo, r.getBoletaEnviadaEn(), solicitudPendienteId);
+                usuarioRegistra, r.getLugarRecojoId(), puntoRecojo, r.getBoletaEnviadaEn(), solicitudPendienteId,
+                r.getVueloNumero(), r.getVueloLlegada());
     }
 }

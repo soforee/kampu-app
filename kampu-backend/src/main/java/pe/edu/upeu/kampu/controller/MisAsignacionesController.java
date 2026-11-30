@@ -50,6 +50,36 @@ public class MisAsignacionesController {
         return servicio.avanzar(operacionId, body);
     }
 
+    @PostMapping("/traslados/{operacionId}/llegada-recojo")
+    public Map<String, Object> llegueRecojo(@PathVariable Long operacionId) {
+        return servicio.llegueRecojo(operacionId);
+    }
+
+    @GetMapping("/salidas/{salidaId}/diario")
+    public List<Map<String, Object>> diario(@PathVariable Long salidaId) {
+        return servicio.diario(salidaId);
+    }
+
+    @PutMapping("/salidas/{salidaId}/checklist")
+    public Map<String, Object> checklist(@PathVariable Long salidaId, @RequestBody MisAsignacionesService.ChecklistRequest b) {
+        return servicio.checklist(salidaId, b);
+    }
+
+    @PostMapping("/salidas/{salidaId}/diario")
+    public Map<String, Object> nota(@PathVariable Long salidaId, @RequestBody MisAsignacionesService.NotaRequest b) {
+        return servicio.nota(salidaId, b);
+    }
+
+    @DeleteMapping("/diario/{entradaId}")
+    public void quitarNota(@PathVariable Long entradaId) {
+        servicio.quitarNota(entradaId);
+    }
+
+    @PostMapping("/salidas/{salidaId}/cerrar-dia")
+    public Map<String, Object> cerrarDia(@PathVariable Long salidaId, @RequestBody MisAsignacionesService.CierreDiaRequest b) {
+        return servicio.cerrarDia(salidaId, b);
+    }
+
     @GetMapping("/traslados/{operacionId}/pasajeros")
     public List<Map<String, Object>> pasajerosTraslado(@PathVariable Long operacionId) {
         return servicio.pasajerosTraslado(operacionId);

@@ -41,6 +41,8 @@ public record PaqueteTourRequestDTO(
         @Pattern(regexp = "^([01][0-9]|2[0-3]):[0-5][0-9]$", message = "La hora de inicio tiene el formato HH:MM.")
         String horaInicio,
         @Size(max = 1000, message = "Lo que incluye el paquete admite máximo 1000 caracteres.")
-        String serviciosIncluidos
+        String serviciosIncluidos,
+        @Size(max = 1000, message = "Lo que no incluye el paquete admite máximo 1000 caracteres.")
+        String serviciosNoIncluidos
 ) {
 }

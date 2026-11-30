@@ -1,0 +1,173 @@
+<div class="mx-auto max-w-2xl" data-testid="traslados-conductor">
+  <section class="mb-4 grid grid-cols-3 gap-2" aria-label="Resumen del día" data-testid="resumen-dia">
+    <div class="card px-3 py-3 text-center"><p class="text-2xl font-semibold tabular-nums text-zinc-900">{{ delDia().hechos }}<span class="text-base text-zinc-500">/{{ delDia().total }}</span></p><p class="text-xs text-zinc-500">traslados hoy</p></div>
+    <div class="card px-3 py-3 text-center"><p class="text-2xl font-semibold tabular-nums text-zinc-900">{{ delDia().pax }}</p><p class="text-xs text-zinc-500">pasajeros</p></div>
+    <div class="card px-3 py-3 text-center"><p class="text-2xl font-semibold tabular-nums text-zinc-900">{{ delDia().km !== null ? (delDia().km | number:'1.0-0') : '—' }}</p><p class="text-xs text-zinc-500">km recorridos</p></div>
+  </section>
+
+  @if (jornadaPendiente() || alertas().length) {
+    <div class="mb-4 space-y-2">
+      @if (jornadaPendiente() === 'inicio') {
+        <a routerLink="/mi-vehiculo" class="flex items-center gap-3 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-900" data-testid="aviso-jornada">
+          <app-icon name="truck" size="w-5 h-5" /><span class="flex-1"><b>Antes de salir:</b> registra el kilometraje y el combustible de la unidad.</span><app-icon name="chevron-right" size="w-4 h-4" /></a>
+      }
+      @if (jornadaPendiente() === 'cierre') {
+        <a routerLink="/mi-vehiculo" class="flex items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" data-testid="aviso-jornada">
+          <app-icon name="flag" size="w-5 h-5" /><span class="flex-1"><b>Cierra tu jornada:</b> terminaste los traslados de hoy, registra el km final.</span><app-icon name="chevron-right" size="w-4 h-4" /></a>
+      }
+      @for (a of alertas(); track a.texto) {
+        <a routerLink="/mi-vehiculo" class="flex items-center gap-3 rounded-xl border px-4 py-3 text-sm" [class]="a.nivel === 'vencido' ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-amber-300 bg-amber-50 text-amber-900'">
+          <app-icon name="file-text" size="w-5 h-5" /><span class="flex-1">{{ textoVencimiento(a) }} ({{ a.fecha | date:'dd/MM/yyyy' }})</span></a>
+      }
+    </div>
+  }
+
+  @if (proximo(); as p) {
+    <section class="card mb-5 overflow-hidden border-brand-200" data-testid="proximo">
+      <div class="bg-brand-700 px-4 py-2 text-xs font-medium uppercase tracking-wide text-white">
+        {{ p.estado === 'EMBARQUE' || p.estado === 'EN_RUTA' ? 'Traslado en curso' : 'Tu próximo traslado' }}</div>
+      <div class="p-4">
+        <p class="text-3xl font-semibold tabular-nums text-zinc-900">{{ p.horaSalida | date:'HH:mm' }}
+          <span class="text-base font-normal text-zinc-500">· {{ esHoyFecha(p.horaSalida) ? enCuanto(p.horaSalida, ahora()) : (p.horaSalida | date:'EEE d MMM') }}</span></p>
+        <p class="mt-1 text-lg leading-snug text-zinc-900">{{ p.origen }} <span class="text-zinc-400">→</span> {{ p.destino }}</p>
+        <p class="text-sm text-zinc-500">{{ p.paxProgramados }} pasajero(s)@if (p.placa) { · {{ p.placa }} }@if (p.paqueteNombre) { · {{ p.paqueteNombre }} }</p>
+        @if (accion(p); as a) {
+          <button type="button" class="btn-brand mt-4 h-14 w-full text-base" [disabled]="!!a.bloqueo || enviando() === p.operacionId" (click)="avanzar(p)" [attr.data-testid]="'avanzar-' + p.operacionId">
+            <app-icon [name]="a.icono" size="w-5 h-5" /> {{ enviando() === p.operacionId ? 'Guardando…' : a.texto }}</button>
+          <p class="mt-1.5 text-center text-xs text-zinc-500">{{ a.bloqueo ?? a.ayuda }}</p>
+        }
+      </div>
+    </section>
+  }
+
+  <div class="search mb-4">
+    <span class="search-icon"><app-icon name="search" size="w-4 h-4" /></span>
+    <input type="search" class="field h-12" placeholder="Buscar en mis traslados (lugar, código, placa)" aria-label="Buscar en mis traslados"
+           [value]="texto()" (input)="texto.set($any($event.target).value)">
+  </div>
+
+  @for (g of grupos(); track g.clave) {
+    @if (g.clave !== 'antes' || mostrarAnteriores() || texto()) {
+      <h2 class="mb-2 mt-5 flex items-baseline gap-2 text-sm font-semibold uppercase tracking-wide text-zinc-500" [attr.data-testid]="'dia-' + g.clave">
+        {{ g.titulo }} <span class="text-xs font-normal normal-case tracking-normal">{{ g.items.length }} traslado(s)</span></h2>
+      @for (t of g.items; track t.operacionId) {
+        <article class="card mb-3 overflow-hidden" [class.opacity-70]="t.estado === 'FINALIZADO'" [attr.data-testid]="'traslado-' + t.operacionId">
+          <div class="p-4">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-2xl font-semibold tabular-nums text-zinc-900">{{ t.horaSalida | date:'HH:mm' }}<span class="text-sm font-normal text-zinc-500"> – {{ t.horaLlegada | date:'HH:mm' }}</span></p>
+                <p class="mt-0.5 text-base leading-snug text-zinc-900">{{ t.origen }} <span class="text-zinc-400">→</span> {{ t.destino }}</p>
+                <p class="text-xs text-zinc-500">{{ t.codigoOperacion }} · {{ t.paxProgramados }} pax@if (t.placa) { · {{ t.placa }} }@if (t.paqueteNombre) { · {{ t.paqueteNombre }} }</p>
+              </div>
+              <button type="button" class="icon-btn shrink-0" aria-label="Reportar novedad" data-tip="Reportar novedad" (click)="novedadDe.set(t)" [attr.data-testid]="'novedad-' + t.operacionId"><app-icon name="alert" size="w-5 h-5" /></button>
+            </div>
+
+            <ol class="mt-3 grid grid-cols-5 gap-1" aria-label="Avance del traslado">
+              @for (p of pasos; track p; let i = $index) {
+                <li class="text-center">
+                  <span class="block h-1.5 rounded-full" [class]="indice(t) >= i ? 'bg-brand-600' : 'bg-zinc-200'"></span>
+                  <span class="mt-1 block text-[10px] leading-tight" [class]="indice(t) === i ? 'font-semibold text-brand-800' : 'text-zinc-500'">{{ p }}</span>
+                </li>
+              }
+            </ol>
+
+            @if (accion(t); as a) {
+              <button type="button" class="btn-brand mt-3 h-12 w-full text-base" [disabled]="!!a.bloqueo || enviando() === t.operacionId" (click)="avanzar(t)">
+                <app-icon [name]="a.icono" size="w-5 h-5" /> {{ enviando() === t.operacionId ? 'Guardando…' : a.texto }}</button>
+              @if (a.bloqueo) { <p class="mt-1 text-center text-xs text-zinc-500">{{ a.bloqueo }}</p> }
+            }
+            @if (t.inicioReal || t.llegadaRecojo || t.finReal) {
+              <p class="mt-2 text-xs text-zinc-500">@if (t.inicioReal) { Salió {{ t.inicioReal | date:'HH:mm' }} }@if (t.llegadaRecojo) { · en el recojo {{ t.llegadaRecojo | date:'HH:mm' }} }@if (t.finReal) { · terminó {{ t.finReal | date:'HH:mm' }} }</p>
+            }
+
+            <div class="mt-3 grid grid-cols-2 gap-2">
+              <a class="btn-light h-11" target="_blank" rel="noopener" [href]="google(ir(t).lat, ir(t).lon, ir(t).nombre)" [attr.data-testid]="'ruta-' + t.operacionId"><app-icon name="map-pin" size="w-4 h-4" /> Maps</a>
+              <a class="btn-light h-11" target="_blank" rel="noopener" [href]="waze(ir(t).lat, ir(t).lon, ir(t).nombre)"><app-icon name="compass" size="w-4 h-4" /> Waze</a>
+              @if (t.guiaTelefono) {
+                <a class="btn-light h-11" [href]="llamar(t.guiaTelefono)"><app-icon name="phone" size="w-4 h-4" /> Guía</a>
+              }
+              @if (agencia) {
+                <a class="btn-light h-11" [href]="llamar(agencia)"><app-icon name="phone" size="w-4 h-4" /> Agencia</a>
+              }
+            </div>
+            <p class="mt-1 text-center text-[11px] text-zinc-500">La navegación te lleva {{ ir(t).recojo ? 'al recojo' : 'al destino' }}: {{ ir(t).nombre }}</p>
+
+            @if (t.salidaId) {
+              <button type="button" class="mt-3 flex h-11 w-full items-center justify-between rounded-lg border border-zinc-200 px-3 text-sm font-medium text-zinc-800" (click)="detalle(t)" [attr.aria-expanded]="abierto() === t.operacionId" [attr.data-testid]="'detalle-' + t.operacionId">
+                <span><app-icon name="users" size="w-4 h-4" /> Pasajeros y recojo · {{ t.abordados }}/{{ t.paxProgramados }} a bordo</span>
+                <app-icon [name]="abierto() === t.operacionId ? 'chevron-down' : 'chevron-right'" size="w-4 h-4" /></button>
+            }
+          </div>
+
+          @if (abierto() === t.operacionId) {
+            <div class="border-t border-zinc-100 bg-zinc-50/70 p-4">
+              @if (cargandoDetalle()) { <p class="text-sm text-zinc-500">Cargando…</p> }
+              @for (r of recojos(); track r.codigoReserva) {
+                <div class="mb-3 rounded-xl border border-zinc-200 bg-white p-3">
+                  <p class="text-sm"><b class="tabular-nums">{{ r.horaRecojo ? (r.horaRecojo | date:'HH:mm') : '—' }}</b> · {{ r.puntoRecojo }}
+                    @if (r.puntoEncuentro) { <span class="ml-1 rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] text-zinc-600">punto de encuentro</span> }</p>
+                  @if (r.vueloNumero) {
+                    <p class="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-sky-50 px-2 py-1 text-sm font-medium text-sky-900"><app-icon name="plane" size="w-4 h-4" /> {{ r.vueloNumero }} · llega {{ r.vueloLlegada | date:'HH:mm' }}</p>
+                  }
+                  <p class="mt-1 text-xs text-zinc-500">{{ r.codigoReserva }} · titular {{ r.titular }} · {{ r.cantidadPasajeros }} pax</p>
+                  @if (r.telefonoTitular) {
+                    <div class="mt-2 grid grid-cols-2 gap-2">
+                      <a class="btn-light h-11" [href]="llamar(r.telefonoTitular)"><app-icon name="phone" size="w-4 h-4" /> Llamar</a>
+                      <a class="btn-light h-11" target="_blank" rel="noopener" [href]="whatsapp(r.telefonoTitular, 'Hola ' + r.titular + ', soy el conductor de Kampu Tours para su recojo (' + r.codigoReserva + ').')"><app-icon name="whatsapp" size="w-4 h-4" /> WhatsApp</a>
+                    </div>
+                  }
+                  <ul class="mt-2 divide-y divide-zinc-100" data-testid="checkin">
+                    @for (p of pasajerosDe(r); track p.pasajeroId) {
+                      <li class="flex items-center gap-3 py-2">
+                        <button type="button" class="flex min-h-[48px] flex-1 items-center gap-3 text-left" [disabled]="!puedeMarcar(t)" (click)="marcar(t, p)" [attr.aria-pressed]="p.abordo === 1">
+                          <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg border-2" [class]="p.abordo === 1 ? 'border-brand-600 bg-brand-600 text-white' : 'border-zinc-300 bg-white'">
+                            @if (p.abordo === 1) { <app-icon name="check" size="w-4 h-4" /> }</span>
+                          <span class="min-w-0"><span class="block text-sm text-zinc-900">{{ p.pasajero }}</span>
+                            <span class="block text-xs text-zinc-500">{{ p.tipoDocumento }} {{ p.numeroDocumento }}@if (p.idioma) { · {{ p.idioma }} }</span>
+                            @if (p.restricciones) { <span class="mt-0.5 inline-block rounded bg-amber-100 px-1.5 text-[11px] text-amber-900">{{ p.restricciones }}</span> }</span>
+                        </button>
+                        @if (p.telefono) {
+                          <a class="icon-btn shrink-0" [href]="llamar(p.telefono)" [attr.aria-label]="'Llamar a ' + p.pasajero"><app-icon name="phone" size="w-4 h-4" /></a>
+                          <a class="icon-btn shrink-0" target="_blank" rel="noopener" [href]="whatsapp(p.telefono, 'Hola ' + p.pasajero + ', soy el conductor de Kampu Tours.')" [attr.aria-label]="'WhatsApp a ' + p.pasajero"><app-icon name="whatsapp" size="w-4 h-4" /></a>
+                        }
+                      </li>
+                    } @empty { <li class="py-2 text-xs text-zinc-500">Sin pasajeros registrados en esta reserva.</li> }
+                  </ul>
+                </div>
+              } @empty { @if (!cargandoDetalle()) { <p class="text-sm text-zinc-500">Sin recojos pendientes.</p> } }
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" class="btn-light h-11" (click)="abrirCartel(t)"><app-icon name="id" size="w-4 h-4" /> Cartel de recepción</button>
+                @if (t.guiaTelefono) {
+                  <a class="btn-light h-11" target="_blank" rel="noopener" [href]="whatsapp(t.guiaTelefono, 'Hola, soy el conductor del traslado ' + t.codigoOperacion)"><app-icon name="whatsapp" size="w-4 h-4" /> WhatsApp guía</a>
+                }
+              </div>
+              @if (t.observaciones) { <p class="mt-2 text-xs text-zinc-500">Nota de la agencia: {{ t.observaciones }}</p> }
+            </div>
+          }
+        </article>
+      }
+    }
+  } @empty {
+    <div class="card p-6 text-sm text-zinc-500">{{ texto() ? 'Ningún traslado coincide con la búsqueda.' : 'No tienes traslados asignados por ahora.' }}</div>
+  }
+  @if (!texto() && hayAnteriores()) {
+    <button type="button" class="btn-light mt-2 w-full" (click)="mostrarAnteriores.set(!mostrarAnteriores())">{{ mostrarAnteriores() ? 'Ocultar días anteriores' : 'Ver días anteriores' }}</button>
+  }
+</div>
+
+@if (novedadDe(); as t) {
+  <app-novedad-rapida [opciones]="opcionesNovedad" [contexto]="t.codigoOperacion + ' · ' + t.origen + ' → ' + t.destino" [enviando]="enviando() === -1"
+                      (enviar)="reportar($event)" (cerrar)="novedadDe.set(null)" />
+}
+
+@if (cartel(); as c) {
+  <div class="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-8 bg-white p-6 text-center" role="dialog" aria-label="Cartel de recepción" (click)="cerrarCartel()">
+    <app-logo variante="horizontal" [alto]="72" />
+    <div>
+      <p class="text-lg uppercase tracking-[0.3em] text-zinc-500">Bienvenidos</p>
+      @for (n of c.nombres; track n) { <p class="mt-3 font-semibold leading-tight text-zinc-900" [style.font-size]="c.nombres.length > 2 ? '2.75rem' : '4.5rem'">{{ n }}</p> }
+      @if (c.paquete) { <p class="mt-6 text-2xl text-brand-700">{{ c.paquete }}</p> }
+    </div>
+    <p class="text-sm text-zinc-500">Toca la pantalla para cerrar</p>
+  </div>
+}

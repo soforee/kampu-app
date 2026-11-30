@@ -214,7 +214,7 @@ BEGIN
     -- DETALLE_RESERVA ya no existe en v7: se incluye para limpiar instalaciones v6
     FOR r IN (SELECT COLUMN_VALUE AS nombre FROM TABLE(SYS.ODCIVARCHAR2LIST(
                   -- Personal de campo: avisos, novedades, bloqueos, jornadas y abordaje
-                  'NOTIFICACIONES', 'INCIDENCIAS', 'BLOQUEOS_PERSONAL', 'JORNADAS_VEHICULO', 'ABORDAJES', 'ASISTENCIAS',
+                  'NOTIFICACIONES', 'INCIDENCIAS', 'DIARIO_SALIDA', 'BLOQUEOS_PERSONAL', 'JORNADAS_VEHICULO', 'ABORDAJES', 'ASISTENCIAS',
                   'COTIZACION_SERVICIOS', 'COTIZACIONES', 'HABITACIONES', 'SERVICIOS_ADICIONALES',
                   'RESENAS', 'SOLICITUDES_ANULACION', 'AUDITORIA', 'HISTORIAL_OPERACIONES', 'OPERACIONES_TRANSPORTE', 'PAGOS',
                   'PASAJEROS_RESERVA', 'DETALLE_RESERVA', 'RESERVAS', 'SALIDAS_PROGRAMADAS',
@@ -484,6 +484,7 @@ CREATE TABLE PAQUETES_TOUR (
     anticipacion_min_horas NUMBER(3)      DEFAULT ON NULL 48,      -- (+v7) minimo para reservar por la web
     hora_inicio            VARCHAR2(5)    DEFAULT ON NULL '08:00', -- (+v10) hora de inicio del dia 1 (HH24:MI)
     servicios_incluidos    VARCHAR2(1000),                         -- (+v11) uno por linea (transporte, guia, entradas...)
+    servicios_no_incluidos VARCHAR2(1000),                         -- lo que NO incluye (propinas, comidas...), uno por linea
     estado                 VARCHAR2(20)   DEFAULT ON NULL 'ACTIVO',
     creado_por             VARCHAR2(100),
     fecha_creacion         TIMESTAMP      DEFAULT ON NULL SYSTIMESTAMP,
@@ -673,6 +674,8 @@ CREATE TABLE RESERVAS (
     usuario_anula_id    NUMBER(10),
     boleta_enviada_en   TIMESTAMP,
     lugar_recojo_id     NUMBER(10),                                    -- (+v10) donde se recoge al cliente
+    vuelo_numero        VARCHAR2(10),                                  -- vuelo de llegada del grupo (recojo en aeropuerto)
+    vuelo_llegada       TIMESTAMP,
     habitacion_id       NUMBER(10),                                    -- habitacion de hotel (paquetes con noches)
     monto_hospedaje     NUMBER(10,2)  DEFAULT ON NULL 0,               -- costo de la habitacion (va dentro de monto_adicionales)
     creado_por          VARCHAR2(100),
@@ -704,7 +707,8 @@ CREATE TABLE RESERVAS (
         DEFERRABLE INITIALLY DEFERRED,
     CONSTRAINT chk_res_anulada CHECK (estado_reserva <> 'ANULADA'
         OR (monto_pagado = 0 AND fecha_anulacion IS NOT NULL)),
-    CONSTRAINT chk_res_fecha_anul CHECK (fecha_anulacion IS NULL OR estado_reserva = 'ANULADA')
+    CONSTRAINT chk_res_fecha_anul CHECK (fecha_anulacion IS NULL OR estado_reserva = 'ANULADA'),
+    CONSTRAINT chk_res_vuelo CHECK (vuelo_numero IS NULL OR REGEXP_LIKE(vuelo_numero, '^[A-Z0-9]{2}[A-Z]?[0-9]{1,4}$'))
 );
 CREATE INDEX idx_res_cliente_fecha ON RESERVAS (cliente_id, fecha_reserva);
 CREATE INDEX idx_res_salida_estado ON RESERVAS (salida_id, estado_reserva);
@@ -723,6 +727,12 @@ CREATE TABLE PASAJEROS_RESERVA (
     numero_documento VARCHAR2(20)  NOT NULL,
     nacionalidad     VARCHAR2(50),
     fecha_nacimiento DATE,
+    -- Datos de campo (los usa el guia y el conductor; todos opcionales)
+    telefono            VARCHAR2(20),
+    idioma              VARCHAR2(30),
+    restricciones       VARCHAR2(300),                                 -- alergias, dieta, salud, movilidad
+    contacto_emergencia VARCHAR2(100),
+    telefono_emergencia VARCHAR2(20),
     CONSTRAINT pk_pasajeros_reserva PRIMARY KEY (pasajero_id),
     CONSTRAINT fk_pas_res FOREIGN KEY (reserva_id) REFERENCES RESERVAS (reserva_id),
     CONSTRAINT chk_pas_tipo_doc CHECK (tipo_documento IN ('DNI', 'CE', 'PASAPORTE')),
@@ -730,6 +740,8 @@ CREATE TABLE PASAJEROS_RESERVA (
            (tipo_documento = 'DNI' AND REGEXP_LIKE(numero_documento, '^[0-9]{8}$'))
         OR (tipo_documento IN ('CE', 'PASAPORTE') AND REGEXP_LIKE(numero_documento, '^[A-Z0-9]{6,20}$'))),
     CONSTRAINT chk_pas_nacimiento CHECK (fecha_nacimiento IS NULL OR fecha_nacimiento > DATE '1900-01-01'),
+    CONSTRAINT chk_pas_telefono CHECK (telefono IS NULL OR REGEXP_LIKE(telefono, '^\+?[0-9 ()-]{7,20}$')),
+    CONSTRAINT chk_pas_tel_emergencia CHECK (telefono_emergencia IS NULL OR REGEXP_LIKE(telefono_emergencia, '^\+?[0-9 ()-]{7,20}$')),
     CONSTRAINT uq_pas_reserva_doc UNIQUE (reserva_id, tipo_documento, numero_documento)
 );
 CREATE INDEX idx_pas_documento ON PASAJEROS_RESERVA (numero_documento);
@@ -917,6 +929,7 @@ CREATE TABLE OPERACIONES_TRANSPORTE (
     hora_salida        TIMESTAMP    NOT NULL,
     hora_llegada       TIMESTAMP    NOT NULL,                          -- la calcula el backend (OSRM)
     estado             VARCHAR2(20) DEFAULT ON NULL 'PROGRAMADO',
+    llegada_recojo     TIMESTAMP,                                      -- el conductor llego al primer recojo
     observaciones      VARCHAR2(200),
     creado_por         VARCHAR2(100),
     fecha_creacion     TIMESTAMP    DEFAULT ON NULL SYSTIMESTAMP,
@@ -990,6 +1003,27 @@ CREATE TABLE ASISTENCIAS (
     CONSTRAINT chk_asi_est CHECK (estado IN ('PRESENTE', 'NO_SHOW', 'REZAGO')),
     CONSTRAINT chk_asi_dia CHECK (dia BETWEEN 1 AND 30)
 );
+
+-- Diario del guia por salida: checklist de inicio, notas y gastos del dia, y cierre de cada dia
+CREATE TABLE DIARIO_SALIDA (
+    entrada_id  NUMBER(10)    GENERATED BY DEFAULT ON NULL AS IDENTITY,
+    salida_id   NUMBER(10)    NOT NULL,
+    dia         NUMBER(2)     NOT NULL,
+    tipo        VARCHAR2(12)  NOT NULL,
+    descripcion VARCHAR2(300) NOT NULL,
+    monto       NUMBER(10,2),
+    fecha       TIMESTAMP     DEFAULT ON NULL SYSTIMESTAMP,
+    usuario     VARCHAR2(100),
+    CONSTRAINT pk_diario_salida PRIMARY KEY (entrada_id),
+    CONSTRAINT fk_dia_sal   FOREIGN KEY (salida_id) REFERENCES SALIDAS_PROGRAMADAS (salida_id),
+    CONSTRAINT chk_dia_tipo CHECK (tipo IN ('CHECKLIST', 'NOTA', 'GASTO', 'CIERRE_DIA')),
+    CONSTRAINT chk_dia_dia  CHECK (dia BETWEEN 1 AND 30),
+    CONSTRAINT chk_dia_monto CHECK ((tipo = 'GASTO' AND monto > 0) OR (tipo <> 'GASTO' AND monto IS NULL))
+);
+CREATE INDEX idx_dia_salida ON DIARIO_SALIDA (salida_id, dia);
+CREATE UNIQUE INDEX uq_dia_unico ON DIARIO_SALIDA (CASE WHEN tipo IN ('CHECKLIST', 'CIERRE_DIA') THEN salida_id END,
+                                                    CASE WHEN tipo IN ('CHECKLIST', 'CIERRE_DIA') THEN tipo END,
+                                                    CASE WHEN tipo IN ('CHECKLIST', 'CIERRE_DIA') THEN dia END);
 CREATE INDEX idx_asi_pasajero ON ASISTENCIAS (pasajero_id);
 
 -- Jornada del vehiculo: kilometraje y combustible al empezar y al terminar el dia
@@ -1020,6 +1054,7 @@ CREATE TABLE INCIDENCIAS (
     incidencia_id  NUMBER(10)    GENERATED BY DEFAULT ON NULL AS IDENTITY,
     personal_id    NUMBER(10)    NOT NULL,                           -- quien la reporta
     operacion_id   NUMBER(10),                                       -- traslado (opcional)
+    salida_id      NUMBER(10),                                       -- salida del guia (opcional)
     tipo           VARCHAR2(20)  NOT NULL,
     descripcion    VARCHAR2(500) NOT NULL,
     estado         VARCHAR2(20)  DEFAULT ON NULL 'ABIERTA',
@@ -1030,7 +1065,9 @@ CREATE TABLE INCIDENCIAS (
     CONSTRAINT pk_incidencias PRIMARY KEY (incidencia_id),
     CONSTRAINT fk_inc_per FOREIGN KEY (personal_id)  REFERENCES PERSONAL (personal_id),
     CONSTRAINT fk_inc_op  FOREIGN KEY (operacion_id) REFERENCES OPERACIONES_TRANSPORTE (operacion_id),
-    CONSTRAINT chk_inc_tipo CHECK (tipo IN ('TRAFICO', 'RETRASO_VUELO', 'FALLA_MECANICA', 'NO_SHOW', 'ACCIDENTE', 'OTRO')),
+    CONSTRAINT fk_inc_sal FOREIGN KEY (salida_id)    REFERENCES SALIDAS_PROGRAMADAS (salida_id),
+    CONSTRAINT chk_inc_tipo CHECK (tipo IN ('TRAFICO', 'RETRASO_VUELO', 'FALLA_MECANICA', 'NO_SHOW', 'ACCIDENTE',
+                                            'CAMBIO_HORARIO', 'EMERGENCIA', 'OTRO')),
     CONSTRAINT chk_inc_est  CHECK (estado IN ('ABIERTA', 'ATENDIDA')),
     CONSTRAINT chk_inc_resp CHECK (estado = 'ABIERTA' OR respuesta IS NOT NULL)
 );
@@ -2040,8 +2077,15 @@ CREATE OR REPLACE PACKAGE PKG_GESTION_PAQUETES_CLIENTE AS
     -- (v9) El cliente registra o quita pasajeros de su reserva hasta antes del viaje
     PROCEDURE registrar_pasajero (p_cliente_id NUMBER, p_reserva_id NUMBER, p_nombre VARCHAR2, p_tipo_doc VARCHAR2,
                                   p_numero_doc VARCHAR2, p_nacionalidad VARCHAR2, p_fecha_nacimiento DATE,
-                                  p_pasajero_id OUT NUMBER);
+                                  p_pasajero_id OUT NUMBER, p_telefono VARCHAR2 DEFAULT NULL,
+                                  p_idioma VARCHAR2 DEFAULT NULL, p_restricciones VARCHAR2 DEFAULT NULL,
+                                  p_contacto VARCHAR2 DEFAULT NULL, p_tel_contacto VARCHAR2 DEFAULT NULL);
     PROCEDURE eliminar_pasajero (p_cliente_id NUMBER, p_pasajero_id NUMBER);
+    -- Datos para el viaje: los del pasajero (telefono, idioma, alergias, contacto de emergencia)
+    -- y el vuelo de llegada de la reserva (para el recojo en el aeropuerto)
+    PROCEDURE datos_viaje_pasajero (p_cliente_id NUMBER, p_pasajero_id NUMBER, p_telefono VARCHAR2, p_idioma VARCHAR2,
+                                    p_restricciones VARCHAR2, p_contacto VARCHAR2, p_tel_contacto VARCHAR2);
+    PROCEDURE registrar_vuelo (p_cliente_id NUMBER, p_reserva_id NUMBER, p_numero VARCHAR2, p_llegada TIMESTAMP);
     -- (v9) Sin pagos aprobados se anula al instante (p_resultado = ANULADA); con pagos
     -- queda una solicitud para Ventas (p_resultado = SOLICITUD_REGISTRADA)
     PROCEDURE solicitar_anulacion (p_cliente_id NUMBER, p_reserva_id NUMBER, p_motivo VARCHAR2,
@@ -2163,7 +2207,8 @@ CREATE OR REPLACE PACKAGE BODY PKG_GESTION_PAQUETES_CLIENTE AS
         validar_acceso(p_cliente_id);
         exigir_propietario(p_cliente_id, p_reserva_id);
         OPEN p_pasajeros FOR
-            SELECT pasajero_id, nombre_completo, tipo_documento, numero_documento, nacionalidad, fecha_nacimiento
+            SELECT pasajero_id, nombre_completo, tipo_documento, numero_documento, nacionalidad, fecha_nacimiento,
+                   telefono, idioma, restricciones, contacto_emergencia, telefono_emergencia
               FROM PASAJEROS_RESERVA
              WHERE reserva_id = p_reserva_id
              ORDER BY pasajero_id;
@@ -2224,13 +2269,17 @@ CREATE OR REPLACE PACKAGE BODY PKG_GESTION_PAQUETES_CLIENTE AS
 
     PROCEDURE registrar_pasajero (p_cliente_id NUMBER, p_reserva_id NUMBER, p_nombre VARCHAR2, p_tipo_doc VARCHAR2,
                                   p_numero_doc VARCHAR2, p_nacionalidad VARCHAR2, p_fecha_nacimiento DATE,
-                                  p_pasajero_id OUT NUMBER) IS
+                                  p_pasajero_id OUT NUMBER, p_telefono VARCHAR2 DEFAULT NULL,
+                                  p_idioma VARCHAR2 DEFAULT NULL, p_restricciones VARCHAR2 DEFAULT NULL,
+                                  p_contacto VARCHAR2 DEFAULT NULL, p_tel_contacto VARCHAR2 DEFAULT NULL) IS
     BEGIN
         exigir_portal_editable(p_cliente_id, p_reserva_id);
         -- El trigger valida que la reserva este abierta y que no se pase de la cantidad
         INSERT INTO PASAJEROS_RESERVA (reserva_id, nombre_completo, tipo_documento, numero_documento,
-                                       nacionalidad, fecha_nacimiento)
-        VALUES (p_reserva_id, p_nombre, UPPER(TRIM(p_tipo_doc)), p_numero_doc, p_nacionalidad, p_fecha_nacimiento)
+                                       nacionalidad, fecha_nacimiento, telefono, idioma, restricciones,
+                                       contacto_emergencia, telefono_emergencia)
+        VALUES (p_reserva_id, p_nombre, UPPER(TRIM(p_tipo_doc)), p_numero_doc, p_nacionalidad, p_fecha_nacimiento,
+                TRIM(p_telefono), TRIM(p_idioma), TRIM(p_restricciones), TRIM(p_contacto), TRIM(p_tel_contacto))
         RETURNING pasajero_id INTO p_pasajero_id;
     EXCEPTION
         WHEN DUP_VAL_ON_INDEX THEN
@@ -2249,6 +2298,33 @@ CREATE OR REPLACE PACKAGE BODY PKG_GESTION_PAQUETES_CLIENTE AS
         exigir_portal_editable(p_cliente_id, v_reserva);
         DELETE FROM PASAJEROS_RESERVA WHERE pasajero_id = p_pasajero_id;
     END eliminar_pasajero;
+
+    PROCEDURE datos_viaje_pasajero (p_cliente_id NUMBER, p_pasajero_id NUMBER, p_telefono VARCHAR2, p_idioma VARCHAR2,
+                                    p_restricciones VARCHAR2, p_contacto VARCHAR2, p_tel_contacto VARCHAR2) IS
+        v_reserva PASAJEROS_RESERVA.reserva_id%TYPE;
+    BEGIN
+        BEGIN
+            SELECT reserva_id INTO v_reserva FROM PASAJEROS_RESERVA WHERE pasajero_id = p_pasajero_id;
+        EXCEPTION
+            WHEN NO_DATA_FOUND THEN
+                RAISE_APPLICATION_ERROR(-20077, 'El pasajero no existe');
+        END;
+        exigir_portal_editable(p_cliente_id, v_reserva);
+        UPDATE PASAJEROS_RESERVA
+           SET telefono = TRIM(p_telefono), idioma = TRIM(p_idioma), restricciones = TRIM(p_restricciones),
+               contacto_emergencia = TRIM(p_contacto), telefono_emergencia = TRIM(p_tel_contacto)
+         WHERE pasajero_id = p_pasajero_id;
+    END datos_viaje_pasajero;
+
+    PROCEDURE registrar_vuelo (p_cliente_id NUMBER, p_reserva_id NUMBER, p_numero VARCHAR2, p_llegada TIMESTAMP) IS
+        v_numero RESERVAS.vuelo_numero%TYPE := UPPER(REPLACE(REPLACE(TRIM(p_numero), ' ', ''), '-', ''));
+    BEGIN
+        exigir_portal_editable(p_cliente_id, p_reserva_id);
+        IF (v_numero IS NULL) <> (p_llegada IS NULL) THEN
+            RAISE_APPLICATION_ERROR(-20076, 'Indica el numero de vuelo y su hora de llegada juntos');
+        END IF;
+        UPDATE RESERVAS SET vuelo_numero = v_numero, vuelo_llegada = p_llegada WHERE reserva_id = p_reserva_id;
+    END registrar_vuelo;
 
     PROCEDURE solicitar_anulacion (p_cliente_id NUMBER, p_reserva_id NUMBER, p_motivo VARCHAR2,
                                    p_resultado OUT VARCHAR2) IS
@@ -3143,13 +3219,15 @@ CREATE OR REPLACE PACKAGE PKG_CAMPO AS
 
     -- Conductor
     PROCEDURE avanzar_traslado (p_operacion_id NUMBER, p_estado VARCHAR2);              -- ORA-20720..
+    -- Llegue al recojo: marca la hora de llegada al primer punto (traslado en EMBARQUE)
+    PROCEDURE llegue_recojo (p_operacion_id NUMBER);
     PROCEDURE marcar_abordaje (p_operacion_id NUMBER, p_pasajero_id NUMBER, p_abordo NUMBER);
     PROCEDURE registrar_jornada (p_vehiculo_id NUMBER, p_km_inicial NUMBER, p_comb_inicial VARCHAR2,
                                  p_km_final NUMBER, p_comb_final VARCHAR2, p_observaciones VARCHAR2);
 
     -- Guia y conductor
     PROCEDURE reportar_incidencia (p_operacion_id NUMBER, p_tipo VARCHAR2, p_descripcion VARCHAR2,
-                                   p_incidencia_id OUT NUMBER);
+                                   p_incidencia_id OUT NUMBER, p_salida_id NUMBER DEFAULT NULL);
     PROCEDURE agregar_bloqueo (p_inicio TIMESTAMP, p_fin TIMESTAMP, p_motivo VARCHAR2, p_bloqueo_id OUT NUMBER);
     PROCEDURE quitar_bloqueo (p_bloqueo_id NUMBER);
 
@@ -3161,6 +3239,12 @@ CREATE OR REPLACE PACKAGE PKG_CAMPO AS
     PROCEDURE marcar_asistencia (p_salida_id NUMBER, p_pasajero_id NUMBER, p_dia NUMBER, p_estado VARCHAR2);
     PROCEDURE estado_salida (p_salida_id NUMBER, p_estado VARCHAR2, p_observacion VARCHAR2 DEFAULT NULL);
     PROCEDURE actualizar_certificaciones (p_carne VARCHAR2, p_venc_carne DATE, p_idiomas VARCHAR2);
+    -- Guia: checklist de inicio (codigos separados por coma), notas y gastos del dia, y cierre de cada dia
+    PROCEDURE guardar_checklist (p_salida_id NUMBER, p_items VARCHAR2);                 -- ORA-20734..
+    PROCEDURE agregar_nota (p_salida_id NUMBER, p_dia NUMBER, p_tipo VARCHAR2, p_descripcion VARCHAR2,
+                            p_monto NUMBER, p_entrada_id OUT NUMBER);
+    PROCEDURE quitar_nota (p_entrada_id NUMBER);
+    PROCEDURE cerrar_dia (p_salida_id NUMBER, p_dia NUMBER, p_observacion VARCHAR2 DEFAULT NULL);
 END PKG_CAMPO;
 /
 
@@ -3239,6 +3323,20 @@ CREATE OR REPLACE PACKAGE BODY PKG_CAMPO AS
         UPDATE OPERACIONES_TRANSPORTE SET estado = v_nuevo WHERE operacion_id = p_operacion_id;
     END avanzar_traslado;
 
+    PROCEDURE llegue_recojo (p_operacion_id NUMBER) IS
+        v_actual  OPERACIONES_TRANSPORTE.estado%TYPE := traslado_propio(p_operacion_id);
+        v_llegada OPERACIONES_TRANSPORTE.llegada_recojo%TYPE;
+    BEGIN
+        IF v_actual <> 'EMBARQUE' THEN
+            RAISE_APPLICATION_ERROR(-20721, 'El traslado esta ' || v_actual || ': inicia el traslado antes de llegar al recojo');
+        END IF;
+        SELECT llegada_recojo INTO v_llegada FROM OPERACIONES_TRANSPORTE WHERE operacion_id = p_operacion_id;
+        IF v_llegada IS NOT NULL THEN
+            RAISE_APPLICATION_ERROR(-20721, 'Ya marcaste la llegada al recojo a las ' || TO_CHAR(v_llegada, 'HH24:MI'));
+        END IF;
+        UPDATE OPERACIONES_TRANSPORTE SET llegada_recojo = SYSTIMESTAMP WHERE operacion_id = p_operacion_id;
+    END llegue_recojo;
+
     PROCEDURE marcar_abordaje (p_operacion_id NUMBER, p_pasajero_id NUMBER, p_abordo NUMBER) IS
         v_estado OPERACIONES_TRANSPORTE.estado%TYPE := traslado_propio(p_operacion_id);
         v_n      NUMBER;
@@ -3312,12 +3410,14 @@ CREATE OR REPLACE PACKAGE BODY PKG_CAMPO AS
     END registrar_jornada;
 
     PROCEDURE reportar_incidencia (p_operacion_id NUMBER, p_tipo VARCHAR2, p_descripcion VARCHAR2,
-                                   p_incidencia_id OUT NUMBER) IS
+                                   p_incidencia_id OUT NUMBER, p_salida_id NUMBER DEFAULT NULL) IS
         v_rol    VARCHAR2(20) := PKG_SEGURIDAD_ROLES.rol_actual;
         v_yo     NUMBER       := PKG_SEGURIDAD_ROLES.personal_id_actual;
         v_n      NUMBER;
         v_nombre PERSONAL.nombre_completo%TYPE;
         v_codigo OPERACIONES_TRANSPORTE.codigo_operacion%TYPE;
+        v_salida INCIDENCIAS.salida_id%TYPE := p_salida_id;
+        v_tour   VARCHAR2(150);
     BEGIN
         IF NVL(v_rol, '-') NOT IN ('GUIA', 'CONDUCTOR') OR v_yo IS NULL THEN
             RAISE_APPLICATION_ERROR(-20726, 'Las novedades las reporta el personal de campo');
@@ -3334,16 +3434,32 @@ CREATE OR REPLACE PACKAGE BODY PKG_CAMPO AS
             IF v_n = 0 THEN
                 RAISE_APPLICATION_ERROR(-20726, 'Ese traslado no esta asignado a ti');
             END IF;
-            SELECT codigo_operacion INTO v_codigo FROM OPERACIONES_TRANSPORTE WHERE operacion_id = p_operacion_id;
+            SELECT codigo_operacion, NVL(v_salida, salida_id) INTO v_codigo, v_salida
+              FROM OPERACIONES_TRANSPORTE WHERE operacion_id = p_operacion_id;
+        ELSIF v_salida IS NOT NULL THEN
+            -- Una salida que guia, o con algun traslado suyo
+            SELECT COUNT(*) INTO v_n FROM SALIDAS_PROGRAMADAS s
+             WHERE s.salida_id = v_salida
+               AND (s.guia_id = v_yo OR EXISTS (SELECT 1 FROM OPERACIONES_TRANSPORTE o
+                                                 WHERE o.salida_id = s.salida_id AND o.conductor_id = v_yo));
+            IF v_n = 0 THEN
+                RAISE_APPLICATION_ERROR(-20726, 'Esa salida no esta asignada a ti');
+            END IF;
         END IF;
-        INSERT INTO INCIDENCIAS (personal_id, operacion_id, tipo, descripcion)
-        VALUES (v_yo, p_operacion_id, UPPER(TRIM(p_tipo)), SUBSTR(TRIM(p_descripcion), 1, 500))
+        IF v_salida IS NOT NULL THEN
+            SELECT p.nombre || ' ' || TO_CHAR(s.fecha_inicio, 'DD/MM') INTO v_tour
+              FROM SALIDAS_PROGRAMADAS s JOIN PAQUETES_TOUR p ON p.paquete_id = s.paquete_id WHERE s.salida_id = v_salida;
+        END IF;
+        INSERT INTO INCIDENCIAS (personal_id, operacion_id, salida_id, tipo, descripcion)
+        VALUES (v_yo, p_operacion_id, v_salida, UPPER(TRIM(p_tipo)), SUBSTR(TRIM(p_descripcion), 1, 500))
         RETURNING incidencia_id INTO p_incidencia_id;
 
         SELECT nombre_completo INTO v_nombre FROM PERSONAL WHERE personal_id = v_yo;
         FOR r IN (SELECT 'ADMIN' AS rol FROM DUAL UNION ALL SELECT 'VENTAS' FROM DUAL) LOOP
             notificar_rol(r.rol, 'INCIDENCIA',
-                'Novedad: ' || INITCAP(REPLACE(UPPER(TRIM(p_tipo)), '_', ' ')) || CASE WHEN v_codigo IS NOT NULL THEN ' en ' || v_codigo END,
+                CASE WHEN UPPER(TRIM(p_tipo)) = 'EMERGENCIA' THEN 'EMERGENCIA' ELSE 'Novedad: '
+                     || INITCAP(REPLACE(UPPER(TRIM(p_tipo)), '_', ' ')) END
+                || CASE WHEN v_codigo IS NOT NULL THEN ' en ' || v_codigo WHEN v_tour IS NOT NULL THEN ' en ' || v_tour END,
                 v_nombre || ': ' || TRIM(p_descripcion), p_operacion_id, p_incidencia_id);
         END LOOP;
     END reportar_incidencia;
@@ -3514,6 +3630,95 @@ CREATE OR REPLACE PACKAGE BODY PKG_CAMPO AS
            SET carne_guia = UPPER(TRIM(p_carne)), venc_carne = p_venc_carne, idiomas = SUBSTR(TRIM(p_idiomas), 1, 200)
          WHERE personal_id = PKG_SEGURIDAD_ROLES.personal_id_actual;
     END actualizar_certificaciones;
+
+    PROCEDURE guardar_checklist (p_salida_id NUMBER, p_items VARCHAR2) IS
+        v SALIDAS_PROGRAMADAS%ROWTYPE := salida_propia(p_salida_id);
+    BEGIN
+        IF v.estado_campo = 'FINALIZADA' THEN
+            RAISE_APPLICATION_ERROR(-20734, 'El tour ya finalizo');
+        END IF;
+        IF TRIM(p_items) IS NULL THEN
+            DELETE FROM DIARIO_SALIDA WHERE salida_id = p_salida_id AND tipo = 'CHECKLIST';
+            RETURN;
+        END IF;
+        MERGE INTO DIARIO_SALIDA d
+        USING (SELECT p_salida_id AS salida_id FROM DUAL) x
+           ON (d.salida_id = x.salida_id AND d.tipo = 'CHECKLIST')
+         WHEN MATCHED THEN UPDATE SET descripcion = SUBSTR(UPPER(TRIM(p_items)), 1, 300), fecha = SYSTIMESTAMP,
+                                      usuario = PKG_SEGURIDAD_ROLES.usuario_actual
+         WHEN NOT MATCHED THEN INSERT (salida_id, dia, tipo, descripcion, usuario)
+              VALUES (x.salida_id, 1, 'CHECKLIST', SUBSTR(UPPER(TRIM(p_items)), 1, 300), PKG_SEGURIDAD_ROLES.usuario_actual);
+    END guardar_checklist;
+
+    PROCEDURE agregar_nota (p_salida_id NUMBER, p_dia NUMBER, p_tipo VARCHAR2, p_descripcion VARCHAR2,
+                            p_monto NUMBER, p_entrada_id OUT NUMBER) IS
+        v      SALIDAS_PROGRAMADAS%ROWTYPE := salida_propia(p_salida_id);
+        v_tipo VARCHAR2(12) := UPPER(TRIM(p_tipo));
+    BEGIN
+        IF v_tipo NOT IN ('NOTA', 'GASTO') THEN
+            RAISE_APPLICATION_ERROR(-20735, 'Solo se anotan notas o gastos');
+        END IF;
+        IF p_dia IS NULL OR p_dia < 1 OR p_dia > v.fecha_fin - v.fecha_inicio + 1 THEN
+            RAISE_APPLICATION_ERROR(-20735, 'El dia debe estar entre 1 y ' || (v.fecha_fin - v.fecha_inicio + 1));
+        END IF;
+        IF TRIM(p_descripcion) IS NULL OR LENGTH(TRIM(p_descripcion)) < 3 THEN
+            RAISE_APPLICATION_ERROR(-20735, 'Escribe la nota (al menos 3 caracteres)');
+        END IF;
+        IF v_tipo = 'GASTO' AND NVL(p_monto, 0) <= 0 THEN
+            RAISE_APPLICATION_ERROR(-20735, 'Indica el monto del gasto');
+        END IF;
+        INSERT INTO DIARIO_SALIDA (salida_id, dia, tipo, descripcion, monto, usuario)
+        VALUES (p_salida_id, p_dia, v_tipo, SUBSTR(TRIM(p_descripcion), 1, 300),
+                CASE WHEN v_tipo = 'GASTO' THEN ROUND(p_monto, 2) END, PKG_SEGURIDAD_ROLES.usuario_actual)
+        RETURNING entrada_id INTO p_entrada_id;
+    END agregar_nota;
+
+    PROCEDURE quitar_nota (p_entrada_id NUMBER) IS
+        v_salida DIARIO_SALIDA.salida_id%TYPE;
+        v_tipo   DIARIO_SALIDA.tipo%TYPE;
+        v        SALIDAS_PROGRAMADAS%ROWTYPE;
+    BEGIN
+        BEGIN
+            SELECT salida_id, tipo INTO v_salida, v_tipo FROM DIARIO_SALIDA WHERE entrada_id = p_entrada_id;
+        EXCEPTION
+            WHEN NO_DATA_FOUND THEN
+                RAISE_APPLICATION_ERROR(-20735, 'La nota no existe');
+        END;
+        v := salida_propia(v_salida);
+        IF v_tipo NOT IN ('NOTA', 'GASTO') OR v.estado_campo = 'FINALIZADA' THEN
+            RAISE_APPLICATION_ERROR(-20735, 'Esa entrada ya no se puede quitar');
+        END IF;
+        DELETE FROM DIARIO_SALIDA WHERE entrada_id = p_entrada_id;
+    END quitar_nota;
+
+    PROCEDURE cerrar_dia (p_salida_id NUMBER, p_dia NUMBER, p_observacion VARCHAR2 DEFAULT NULL) IS
+        v   SALIDAS_PROGRAMADAS%ROWTYPE := salida_propia(p_salida_id);
+        v_n NUMBER;
+    BEGIN
+        IF NVL(v.estado_campo, '-') NOT IN ('EN_CURSO', 'EN_ATRACTIVO') THEN
+            RAISE_APPLICATION_ERROR(-20736, 'Inicia el tour antes de cerrar un dia');
+        END IF;
+        IF p_dia IS NULL OR p_dia < 1 OR p_dia >= v.fecha_fin - v.fecha_inicio + 1 THEN
+            RAISE_APPLICATION_ERROR(-20736, 'El ultimo dia se cierra al finalizar el tour');
+        END IF;
+        IF v.fecha_inicio + p_dia - 1 > TRUNC(SYSDATE) THEN
+            RAISE_APPLICATION_ERROR(-20736, 'El dia ' || p_dia || ' es el ' || TO_CHAR(v.fecha_inicio + p_dia - 1, 'DD/MM/YYYY'));
+        END IF;
+        SELECT COUNT(*) INTO v_n FROM DIARIO_SALIDA WHERE salida_id = p_salida_id AND tipo = 'CIERRE_DIA' AND dia < p_dia;
+        IF v_n < p_dia - 1 THEN
+            RAISE_APPLICATION_ERROR(-20736, 'Cierra primero el dia ' || (v_n + 1));
+        END IF;
+        INSERT INTO DIARIO_SALIDA (salida_id, dia, tipo, descripcion, usuario)
+        VALUES (p_salida_id, p_dia, 'CIERRE_DIA', NVL(SUBSTR(TRIM(p_observacion), 1, 300), 'Dia ' || p_dia || ' cerrado'),
+                PKG_SEGURIDAD_ROLES.usuario_actual);
+        -- De vuelta en ruta para el dia siguiente
+        IF v.estado_campo = 'EN_ATRACTIVO' THEN
+            UPDATE SALIDAS_PROGRAMADAS SET estado_campo = 'EN_CURSO' WHERE salida_id = p_salida_id;
+        END IF;
+    EXCEPTION
+        WHEN DUP_VAL_ON_INDEX THEN
+            RAISE_APPLICATION_ERROR(-20736, 'El dia ' || p_dia || ' ya esta cerrado');
+    END cerrar_dia;
 END PKG_CAMPO;
 /
 
@@ -4934,6 +5139,8 @@ SELECT r.reserva_id,
        h.nombre                                   AS habitacion,
        hp.nombre_comercial                        AS hotel,
        r.monto_hospedaje,
+       r.vuelo_numero,
+       r.vuelo_llegada,
        -- Sin punto asignado (por definir por la agencia) no hay hora de recojo
        CASE WHEN l.lugar_id IS NOT NULL THEN
        s.fecha_inicio + (TO_NUMBER(SUBSTR(p.hora_inicio, 1, 2)) * 60 + TO_NUMBER(SUBSTR(p.hora_inicio, 4, 2))
@@ -5080,17 +5287,31 @@ SELECT s.salida_id,
        pr.numero_documento,
        pr.nacionalidad,
        TRUNC(MONTHS_BETWEEN(s.fecha_inicio, pr.fecha_nacimiento) / 12) AS edad_al_viajar,
-       l.nombre           AS punto_recojo,
-       -- Sin punto asignado (por definir por la agencia) no hay hora de recojo
+       COALESCE(l.nombre, le.nombre) AS punto_recojo,
+       -- Sin punto propio: el punto de encuentro (primer tramo de la ruta) a su hora
        CASE WHEN l.lugar_id IS NOT NULL THEN
        s.fecha_inicio + (TO_NUMBER(SUBSTR(p.hora_inicio, 1, 2)) * 60 + TO_NUMBER(SUBSTR(p.hora_inicio, 4, 2))
-                         - NVL(l.minutos_antes_recojo, 0)) / 1440 END AS hora_recojo
+                         - NVL(l.minutos_antes_recojo, 0)) / 1440
+            WHEN le.lugar_id IS NOT NULL THEN
+       s.fecha_inicio + (TO_NUMBER(SUBSTR(pe.hora_salida, 1, 2)) * 60 + TO_NUMBER(SUBSTR(pe.hora_salida, 4, 2))) / 1440
+       END AS hora_recojo,
+       pr.telefono,
+       pr.idioma,
+       pr.restricciones,
+       pr.contacto_emergencia,
+       pr.telefono_emergencia,
+       r.vuelo_numero,
+       r.vuelo_llegada
   FROM SALIDAS_PROGRAMADAS s
   JOIN PAQUETES_TOUR p      ON p.paquete_id = s.paquete_id
   JOIN RESERVAS r           ON r.salida_id  = s.salida_id
                            AND r.estado_reserva IN ('PENDIENTE', 'CONFIRMADA', 'COMPLETADA')
   JOIN PASAJEROS_RESERVA pr ON pr.reserva_id = r.reserva_id
   LEFT JOIN LUGARES l       ON l.lugar_id   = r.lugar_recojo_id
+  LEFT JOIN (SELECT t.paquete_id, t.origen_id, t.hora_salida,
+                    ROW_NUMBER() OVER (PARTITION BY t.paquete_id ORDER BY t.dia_numero, t.hora_salida, t.orden) AS rn
+               FROM PAQUETE_TRAMOS t) pe ON pe.paquete_id = p.paquete_id AND pe.rn = 1
+  LEFT JOIN LUGARES le      ON le.lugar_id  = pe.origen_id
  WHERE PKG_SEGURIDAD_ROLES.puede('VER_LOGISTICA') = 1
     -- (v11) El guia ve el manifiesto de SUS salidas
     OR s.guia_id = PKG_SEGURIDAD_ROLES.personal_id_actual
@@ -5153,14 +5374,21 @@ CREATE OR REPLACE VIEW VW_RECOJOS_SALIDA AS
 SELECT s.salida_id,
        p.nombre                                   AS paquete_nombre,
        s.fecha_inicio,
-       -- Sin punto asignado (por definir por la agencia) no hay hora de recojo
+       -- Sin punto propio, el grupo se recoge en el punto de encuentro: el origen del primer
+       -- tramo de la ruta del paquete, a su hora. Sin ruta queda por definir.
        CASE WHEN l.lugar_id IS NOT NULL THEN
        s.fecha_inicio + (TO_NUMBER(SUBSTR(p.hora_inicio, 1, 2)) * 60 + TO_NUMBER(SUBSTR(p.hora_inicio, 4, 2))
-                         - NVL(l.minutos_antes_recojo, 0)) / 1440 END AS hora_recojo,
-       NVL(l.nombre, 'Por definir')               AS punto_recojo,
-       l.direccion,
-       l.latitud,
-       l.longitud,
+                         - NVL(l.minutos_antes_recojo, 0)) / 1440
+            WHEN le.lugar_id IS NOT NULL THEN
+       s.fecha_inicio + (TO_NUMBER(SUBSTR(pe.hora_salida, 1, 2)) * 60 + TO_NUMBER(SUBSTR(pe.hora_salida, 4, 2))) / 1440
+       END AS hora_recojo,
+       COALESCE(l.nombre, le.nombre, 'Por definir') AS punto_recojo,
+       NVL2(l.lugar_id, l.direccion, le.direccion)  AS direccion,
+       NVL2(l.lugar_id, l.latitud, le.latitud)      AS latitud,
+       NVL2(l.lugar_id, l.longitud, le.longitud)    AS longitud,
+       CASE WHEN l.lugar_id IS NULL AND le.lugar_id IS NOT NULL THEN 1 ELSE 0 END AS punto_encuentro,
+       r.vuelo_numero,
+       r.vuelo_llegada,
        r.reserva_id,
        r.codigo_reserva,
        r.estado_reserva,
@@ -5174,6 +5402,10 @@ SELECT s.salida_id,
   JOIN SALIDAS_PROGRAMADAS s ON s.salida_id  = r.salida_id
   JOIN PAQUETES_TOUR p       ON p.paquete_id = s.paquete_id
   LEFT JOIN LUGARES l        ON l.lugar_id   = r.lugar_recojo_id
+  LEFT JOIN (SELECT t.paquete_id, t.origen_id, t.hora_salida,
+                    ROW_NUMBER() OVER (PARTITION BY t.paquete_id ORDER BY t.dia_numero, t.hora_salida, t.orden) AS rn
+               FROM PAQUETE_TRAMOS t) pe ON pe.paquete_id = p.paquete_id AND pe.rn = 1
+  LEFT JOIN LUGARES le       ON le.lugar_id  = pe.origen_id
  WHERE r.estado_reserva IN ('PENDIENTE', 'CONFIRMADA')
    AND s.estado IN ('PROGRAMADA', 'GARANTIZADA')
    AND (PKG_SEGURIDAD_ROLES.puede('VER_LOGISTICA') = 1
@@ -5222,9 +5454,23 @@ SELECT s.salida_id,
        s.fin_real,
        s.observacion_cierre,
        (SELECT COUNT(DISTINCT a.pasajero_id) FROM ASISTENCIAS a
-         WHERE a.salida_id = s.salida_id AND a.estado = 'PRESENTE') AS atendidos
+         WHERE a.salida_id = s.salida_id AND a.estado = 'PRESENTE') AS atendidos,
+       -- Punto de encuentro: el origen del primer tramo de la ruta, a su hora
+       le.nombre    AS punto_encuentro,
+       le.direccion AS encuentro_direccion,
+       le.latitud   AS encuentro_latitud,
+       le.longitud  AS encuentro_longitud,
+       pe.hora_salida AS hora_encuentro,
+       (SELECT d.descripcion FROM DIARIO_SALIDA d WHERE d.salida_id = s.salida_id AND d.tipo = 'CHECKLIST') AS checklist,
+       (SELECT COUNT(*) FROM DIARIO_SALIDA d WHERE d.salida_id = s.salida_id AND d.tipo = 'CIERRE_DIA') AS dias_cerrados,
+       p.servicios_incluidos,
+       p.servicios_no_incluidos
   FROM SALIDAS_PROGRAMADAS s
   JOIN PAQUETES_TOUR p ON p.paquete_id = s.paquete_id
+  LEFT JOIN (SELECT t.paquete_id, t.origen_id, t.hora_salida,
+                    ROW_NUMBER() OVER (PARTITION BY t.paquete_id ORDER BY t.dia_numero, t.hora_salida, t.orden) AS rn
+               FROM PAQUETE_TRAMOS t) pe ON pe.paquete_id = p.paquete_id AND pe.rn = 1
+  LEFT JOIN LUGARES le       ON le.lugar_id  = pe.origen_id
  WHERE s.estado <> 'CANCELADA'
    AND PKG_SEGURIDAD_ROLES.rol_actual = 'GUIA'
    AND s.guia_id = PKG_SEGURIDAD_ROLES.personal_id_actual
@@ -5242,6 +5488,7 @@ SELECT o.operacion_id,
        o.hora_llegada,
        o.estado,
        o.pax_programados,
+       o.llegada_recojo,
        lo.nombre        AS origen,
        lo.direccion     AS origen_direccion,
        lo.latitud       AS origen_latitud,
@@ -5336,6 +5583,7 @@ GRANT SELECT ON KAMPU_BD.VW_MIS_SALIDAS_GUIA         TO ROL_GUIA;
 GRANT SELECT ON KAMPU_BD.VW_MIS_TRASLADOS_CONDUCTOR  TO ROL_CONDUCTOR;
 -- Personal de campo: lo escribe PKG_CAMPO (abordaje, jornada, novedades, bloqueos y avisos)
 GRANT SELECT ON KAMPU_BD.INCIDENCIAS                 TO ROL_ADMIN, ROL_VENTAS;
+GRANT SELECT ON KAMPU_BD.DIARIO_SALIDA               TO ROL_ADMIN, ROL_VENTAS;
 GRANT SELECT ON KAMPU_BD.JORNADAS_VEHICULO           TO ROL_ADMIN, ROL_VENTAS;
 GRANT SELECT ON KAMPU_BD.BLOQUEOS_PERSONAL           TO ROL_ADMIN, ROL_VENTAS;
 
@@ -6514,6 +6762,108 @@ BEGIN
         || ' Al garantizarse Laguna Azul tiene ' || v_n || ' traslados de su ruta con ' || v_pax || ' pax');
     ROLLBACK TO sp_rutas;
 
+    PKG_SEGURIDAD_ROLES.cerrar_sesion;
+END;
+/
+COMMIT;
+
+-- ============================================================================
+-- 14.7 PANELES DE CAMPO: datos de viaje de los pasajeros de Tarapoto (telefono, idioma,
+--      alergias, contacto de emergencia), el vuelo de llegada del grupo, y pruebas del
+--      recojo, las novedades rapidas y el diario del guia.
+-- ============================================================================
+DECLARE
+    v_salida NUMBER;
+    v_op     NUMBER;
+    v_id     NUMBER;
+    v_n      NUMBER := 0;
+    v_otra   NUMBER;
+    v_res    NUMBER;
+    v_cli    NUMBER;
+    v_mail   CLIENTES.email%TYPE;
+
+    PROCEDURE esperar (p_nombre VARCHAR2, p_codigo NUMBER) IS
+    BEGIN
+        DBMS_OUTPUT.PUT_LINE(CASE WHEN SQLCODE = p_codigo THEN '[OK] ' ELSE '[FALLA] ' END || p_nombre || ' -> ' || SQLERRM);
+    END esperar;
+BEGIN
+    PKG_SEGURIDAD_ROLES.iniciar_sesion('kadmin', 'ADMIN');
+    SELECT s.salida_id INTO v_salida FROM SALIDAS_PROGRAMADAS s JOIN PAQUETES_TOUR p ON p.paquete_id = s.paquete_id
+     WHERE p.nombre = 'Tarapoto Clasico 3D/2N' AND s.fecha_inicio = TRUNC(SYSDATE) + 10 AND s.estado <> 'CANCELADA';
+
+    FOR pr IN (SELECT pr.pasajero_id FROM PASAJEROS_RESERVA pr JOIN RESERVAS r ON r.reserva_id = pr.reserva_id
+                WHERE r.salida_id = v_salida ORDER BY pr.pasajero_id) LOOP
+        v_n := v_n + 1;
+        UPDATE PASAJEROS_RESERVA
+           SET telefono = '+51 987 40' || LPAD(v_n, 4, '0'),
+               idioma = CASE WHEN MOD(v_n, 3) = 0 THEN 'Ingles' ELSE 'Espanol' END,
+               restricciones = CASE v_n WHEN 1 THEN 'Alergia al mani' WHEN 3 THEN 'Vegetariana' END,
+               contacto_emergencia = CASE WHEN v_n <= 2 THEN 'Carmen Ruiz (hermana)' END,
+               telefono_emergencia = CASE WHEN v_n <= 2 THEN '+51 944 555 120' END
+         WHERE pasajero_id = pr.pasajero_id;
+    END LOOP;
+    UPDATE RESERVAS SET vuelo_numero = 'LA2040', vuelo_llegada = CAST(TRUNC(SYSDATE) + 10 AS TIMESTAMP) + NUMTODSINTERVAL(9.5, 'HOUR')
+     WHERE reserva_id = (SELECT MIN(reserva_id) FROM RESERVAS WHERE salida_id = v_salida AND estado_reserva <> 'ANULADA');
+    COMMIT;
+    PKG_SEGURIDAD_ROLES.cerrar_sesion;
+
+    SELECT MIN(operacion_id) INTO v_op FROM OPERACIONES_TRANSPORTE WHERE salida_id = v_salida AND estado = 'ASIGNADO';
+    SAVEPOINT sp_campo;
+    PKG_SEGURIDAD_ROLES.iniciar_sesion('kconductor', 'CONDUCTOR');
+    BEGIN
+        PKG_CAMPO.llegue_recojo(v_op);
+        DBMS_OUTPUT.PUT_LINE('[FALLA] Llegar al recojo sin iniciar el traslado');
+    EXCEPTION WHEN OTHERS THEN esperar('Llegar al recojo sin iniciar el traslado', -20721);
+    END;
+    PKG_CAMPO.reportar_incidencia(v_op, 'NO_SHOW', 'Pasajero no se presento', v_id);
+    SELECT COUNT(*) INTO v_n FROM INCIDENCIAS WHERE incidencia_id = v_id AND salida_id = v_salida;
+    DBMS_OUTPUT.PUT_LINE(CASE WHEN v_n = 1 THEN '[OK]' ELSE '[FALLA]' END || ' Novedad rapida del conductor queda ligada a la salida');
+    PKG_SEGURIDAD_ROLES.cerrar_sesion;
+
+    PKG_SEGURIDAD_ROLES.iniciar_sesion('kguia', 'GUIA');
+    PKG_CAMPO.reportar_incidencia(NULL, 'EMERGENCIA', 'Pasajero con mareo fuerte', v_id, v_salida);
+    SELECT COUNT(*) INTO v_n FROM NOTIFICACIONES WHERE incidencia_id = v_id AND titulo LIKE 'EMERGENCIA%';
+    DBMS_OUTPUT.PUT_LINE(CASE WHEN v_n > 0 THEN '[OK]' ELSE '[FALLA]' END || ' Emergencia del guia avisa a la agencia (' || v_n || ' aviso(s))');
+    SELECT MIN(s.salida_id) INTO v_otra FROM SALIDAS_PROGRAMADAS s
+     WHERE NVL(s.guia_id, -1) <> PKG_SEGURIDAD_ROLES.personal_id_actual
+       AND NOT EXISTS (SELECT 1 FROM OPERACIONES_TRANSPORTE o
+                        WHERE o.salida_id = s.salida_id AND o.conductor_id = PKG_SEGURIDAD_ROLES.personal_id_actual);
+    BEGIN
+        PKG_CAMPO.reportar_incidencia(NULL, 'CAMBIO_HORARIO', 'Salida que no es suya', v_id, v_otra);
+        DBMS_OUTPUT.PUT_LINE('[FALLA] Novedad en una salida ajena');
+    EXCEPTION WHEN OTHERS THEN esperar('Novedad en una salida ajena', -20726);
+    END;
+    PKG_CAMPO.guardar_checklist(v_salida, 'LISTA,BOTIQUIN,KIT');
+    BEGIN
+        PKG_CAMPO.agregar_nota(v_salida, 1, 'GASTO', 'Entradas al mirador', NULL, v_id);
+        DBMS_OUTPUT.PUT_LINE('[FALLA] Gasto sin monto');
+    EXCEPTION WHEN OTHERS THEN esperar('Gasto sin monto', -20735);
+    END;
+    PKG_CAMPO.agregar_nota(v_salida, 1, 'GASTO', 'Entradas al mirador', 45, v_id);
+    BEGIN
+        PKG_CAMPO.cerrar_dia(v_salida, 1);
+        DBMS_OUTPUT.PUT_LINE('[FALLA] Cerrar un dia sin iniciar el tour');
+    EXCEPTION WHEN OTHERS THEN esperar('Cerrar un dia sin iniciar el tour', -20736);
+    END;
+    SELECT COUNT(*) INTO v_n FROM DIARIO_SALIDA WHERE salida_id = v_salida;
+    DBMS_OUTPUT.PUT_LINE(CASE WHEN v_n = 2 THEN '[OK]' ELSE '[FALLA]' END || ' Diario del guia: checklist y gasto (' || v_n || ' entradas)');
+    PKG_SEGURIDAD_ROLES.cerrar_sesion;
+
+    SELECT MIN(reserva_id) INTO v_res FROM RESERVAS WHERE salida_id = v_salida AND estado_reserva <> 'ANULADA';
+    SELECT c.email INTO v_mail FROM RESERVAS r JOIN CLIENTES c ON c.cliente_id = r.cliente_id WHERE r.reserva_id = v_res;
+    PKG_GESTION_PAQUETES_CLIENTE.iniciar_sesion_cliente(v_mail, v_cli);
+    BEGIN
+        PKG_GESTION_PAQUETES_CLIENTE.registrar_vuelo(v_cli, v_res, 'LA2040', NULL);
+        DBMS_OUTPUT.PUT_LINE('[FALLA] Vuelo sin hora de llegada');
+    EXCEPTION WHEN OTHERS THEN esperar('Vuelo sin hora de llegada', -20076);
+    END;
+    PKG_SEGURIDAD_ROLES.cerrar_sesion;
+    ROLLBACK TO sp_campo;
+
+    PKG_SEGURIDAD_ROLES.iniciar_sesion('kadmin', 'ADMIN');
+    SELECT COUNT(*) INTO v_n FROM VW_RECOJOS_SALIDA WHERE punto_encuentro = 1 AND hora_recojo IS NOT NULL;
+    DBMS_OUTPUT.PUT_LINE(CASE WHEN v_n > 0 THEN '[OK]' ELSE '[FALLA]' END
+        || ' Recojos sin punto propio usan el punto de encuentro de la ruta (' || v_n || ')');
     PKG_SEGURIDAD_ROLES.cerrar_sesion;
 END;
 /

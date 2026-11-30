@@ -172,7 +172,37 @@ public class ReservaServiceImpl implements IReservaService {
         pr.setNumeroDocumento(numero.toUpperCase());
         pr.setNacionalidad(p.nacionalidad() == null || p.nacionalidad().isBlank() ? null : p.nacionalidad().trim());
         pr.setFechaNacimiento(p.fechaNacimiento());
+        aplicarViaje(pr, p.viaje());
         return pasajeroRepository.save(pr);
+    }
+
+    private static void aplicarViaje(PasajeroReserva pr, DatosViajeDTO d) {
+        d.validar();
+        pr.setTelefono(DatosViajeDTO.limpio(d.telefono()));
+        pr.setIdioma(DatosViajeDTO.limpio(d.idioma()));
+        pr.setRestricciones(DatosViajeDTO.limpio(d.restricciones()));
+        pr.setContactoEmergencia(DatosViajeDTO.limpio(d.contactoEmergencia()));
+        pr.setTelefonoEmergencia(DatosViajeDTO.limpio(d.telefonoEmergencia()));
+    }
+
+    @Override
+    @Transactional
+    public PasajeroReservaDTO datosViaje(Long pasajeroId, DatosViajeDTO d) {
+        PasajeroReserva p = pasajeroRepository.findById(pasajeroId)
+                .orElseThrow(() -> new ResourceNotFoundException("Pasajero no encontrado con Id: " + pasajeroId));
+        aplicarViaje(p, d);
+        return PasajeroReservaDTO.desde(pasajeroRepository.saveAndFlush(p));
+    }
+
+    @Override
+    @Transactional
+    public ReservaDTO vuelo(Long id, VueloRequestDTO d) {
+        d.validar();
+        Reserva r = obtener(id);
+        r.setVueloNumero(d.numero());
+        r.setVueloLlegada(d.vueloLlegada());
+        reservaRepository.saveAndFlush(r);
+        return recargar(id);
     }
 
     private void validarPasajeros(List<PasajeroRequestDTO> pasajeros) {

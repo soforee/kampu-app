@@ -1,0 +1,9 @@
+{
+  "name": "Kampu",
+  "short_name": "Kampu",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF9F4",
+  "theme_color": "#262E0F",
+  "lang": "es"
+}

@@ -27,6 +27,13 @@ public class PasajeroReservaController {
     }
 
     @PreAuthorize("hasAuthority('GESTIONAR_RESERVAS')")
+    @PutMapping("/{id}/datos-viaje")
+    public ResponseEntity<PasajeroReservaDTO> datosViaje(@PathVariable Long id,
+                                                         @jakarta.validation.Valid @RequestBody pe.edu.upeu.kampu.dto.DatosViajeDTO dto) {
+        return ResponseEntity.ok(reservaService.datosViaje(id, dto));
+    }
+
+    @PreAuthorize("hasAuthority('GESTIONAR_RESERVAS')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         reservaService.eliminarPasajero(id);

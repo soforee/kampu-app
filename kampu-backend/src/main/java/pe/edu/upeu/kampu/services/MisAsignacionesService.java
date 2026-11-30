@@ -31,6 +31,7 @@ public class MisAsignacionesService {
     public Map<String, Object> resumen() {
         Map<String, Object> r = new LinkedHashMap<>();
         List<Map<String, Object>> persona = jdbc.queryForList("SELECT p.personal_id, p.nombre_completo, p.telefono, "
+                + "TO_CHAR(p.venc_licencia, 'YYYY-MM-DD') AS venc_licencia, TO_CHAR(p.venc_carne, 'YYYY-MM-DD') AS venc_carne, "
                 + "c.nombre AS cargo, pr.nombre_comercial AS proveedor FROM USUARIOS_SISTEMA u "
                 + "JOIN PERSONAL p ON p.personal_id = u.personal_id JOIN CARGOS c ON c.codigo = p.cargo "
                 + "LEFT JOIN PROVEEDORES pr ON pr.proveedor_id = p.proveedor_id WHERE u.usuario_id = ?",
@@ -57,7 +58,7 @@ public class MisAsignacionesService {
     public List<Map<String, Object>> recojos(Long salidaId) {
         exigirPropia(salidaId);
         return jdbc.queryForList("SELECT hora_recojo, punto_recojo, direccion, latitud, longitud, codigo_reserva, "
-                + "cantidad_pasajeros, pasajeros, titular, telefono_titular "
+                + "cantidad_pasajeros, pasajeros, titular, telefono_titular, punto_encuentro, vuelo_numero, vuelo_llegada "
                 + "FROM VW_RECOJOS_SALIDA WHERE salida_id = ? ORDER BY hora_recojo", salidaId)
                 .stream().map(MisAsignacionesService::minusculas).toList();
     }
@@ -72,11 +73,76 @@ public class MisAsignacionesService {
         return traslado(operacionId);
     }
 
+    @Transactional
+    public Map<String, Object> llegueRecojo(Long operacionId) {
+        llamar("{call PKG_CAMPO.llegue_recojo(?)}", operacionId);
+        return traslado(operacionId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> diario(Long salidaId) {
+        exigirPropia(salidaId);
+        return jdbc.queryForList("SELECT entrada_id, dia, tipo, descripcion, monto, fecha FROM DIARIO_SALIDA "
+                + "WHERE salida_id = ? ORDER BY dia, fecha", salidaId).stream().map(MisAsignacionesService::minusculas).toList();
+    }
+
+    public record ChecklistRequest(String items) {
+    }
+
+    @Transactional
+    public Map<String, Object> checklist(Long salidaId, ChecklistRequest b) {
+        llamar("{call PKG_CAMPO.guardar_checklist(?, ?)}", salidaId, b == null ? null : vacio(b.items()));
+        return salidaGuia(salidaId);
+    }
+
+    public record NotaRequest(Integer dia, String tipo, String descripcion, java.math.BigDecimal monto) {
+    }
+
+    @Transactional
+    public Map<String, Object> nota(Long salidaId, NotaRequest b) {
+        if (b == null || b.dia() == null || b.tipo() == null) throw new BusinessException("Indica el día y el tipo de nota.");
+        Long id = jdbc.execute((ConnectionCallback<Long>) con -> {
+            try (CallableStatement cs = con.prepareCall("{call PKG_CAMPO.agregar_nota(?, ?, ?, ?, ?, ?)}")) {
+                cs.setLong(1, salidaId);
+                cs.setInt(2, b.dia());
+                cs.setString(3, b.tipo());
+                cs.setString(4, b.descripcion());
+                if (b.monto() == null) cs.setNull(5, Types.NUMERIC); else cs.setBigDecimal(5, b.monto());
+                cs.registerOutParameter(6, Types.NUMERIC);
+                cs.execute();
+                return cs.getLong(6);
+            }
+        });
+        return Map.of("entradaId", id);
+    }
+
+    @Transactional
+    public void quitarNota(Long entradaId) {
+        llamar("{call PKG_CAMPO.quitar_nota(?)}", entradaId);
+    }
+
+    public record CierreDiaRequest(Integer dia, String observacion) {
+    }
+
+    @Transactional
+    public Map<String, Object> cerrarDia(Long salidaId, CierreDiaRequest b) {
+        if (b == null || b.dia() == null) throw new BusinessException("Indica el día que cierras.");
+        llamar("{call PKG_CAMPO.cerrar_dia(?, ?, ?)}", salidaId, b.dia(), vacio(b.observacion()));
+        return salidaGuia(salidaId);
+    }
+
+    private Map<String, Object> salidaGuia(Long salidaId) {
+        List<Map<String, Object>> s = jdbc.queryForList("SELECT * FROM VW_MIS_SALIDAS_GUIA WHERE salida_id = ?", salidaId);
+        if (s.isEmpty()) throw new AccesoDenegadoException("Esa salida no está asignada a ti.");
+        return minusculas(s.get(0));
+    }
+
     @Transactional(readOnly = true)
     public List<Map<String, Object>> pasajerosTraslado(Long operacionId) {
         traslado(operacionId);
         return jdbc.queryForList("SELECT m.pasajero_id, m.pasajero, m.tipo_documento, m.numero_documento, m.codigo_reserva, "
-                + "m.punto_recojo, m.hora_recojo, CASE WHEN a.pasajero_id IS NULL THEN 0 ELSE 1 END AS abordo "
+                + "m.punto_recojo, m.hora_recojo, m.telefono, m.idioma, m.restricciones, m.vuelo_numero, m.vuelo_llegada, "
+                + "CASE WHEN a.pasajero_id IS NULL THEN 0 ELSE 1 END AS abordo "
                 + "FROM VW_MIS_TRASLADOS_CONDUCTOR t JOIN VW_MANIFIESTO_SALIDA m ON m.salida_id = t.salida_id "
                 + "LEFT JOIN ABORDAJES a ON a.operacion_id = t.operacion_id AND a.pasajero_id = m.pasajero_id "
                 + "WHERE t.operacion_id = ? ORDER BY m.hora_recojo, m.codigo_reserva, m.pasajero", operacionId)
@@ -147,22 +213,25 @@ public class MisAsignacionesService {
     @Transactional(readOnly = true)
     public List<Map<String, Object>> misIncidencias() {
         return jdbc.queryForList("SELECT i.incidencia_id, i.tipo, i.descripcion, i.estado, i.fecha_reporte, i.respuesta, "
-                + "i.fecha_atencion, o.codigo_operacion FROM INCIDENCIAS i LEFT JOIN OPERACIONES_TRANSPORTE o "
-                + "ON o.operacion_id = i.operacion_id WHERE i.personal_id = PKG_SEGURIDAD_ROLES.personal_id_actual "
+                + "i.fecha_atencion, i.operacion_id, i.salida_id, o.codigo_operacion, "
+                + "pq.nombre || ' ' || TO_CHAR(s.fecha_inicio, 'DD/MM') AS salida FROM INCIDENCIAS i LEFT JOIN OPERACIONES_TRANSPORTE o "
+                + "ON o.operacion_id = i.operacion_id LEFT JOIN SALIDAS_PROGRAMADAS s ON s.salida_id = i.salida_id "
+                + "LEFT JOIN PAQUETES_TOUR pq ON pq.paquete_id = s.paquete_id WHERE i.personal_id = PKG_SEGURIDAD_ROLES.personal_id_actual "
                 + "ORDER BY i.fecha_reporte DESC FETCH FIRST 50 ROWS ONLY").stream().map(MisAsignacionesService::minusculas).toList();
     }
 
-    public record IncidenciaRequest(Long operacionId, String tipo, String descripcion) {
+    public record IncidenciaRequest(Long operacionId, String tipo, String descripcion, Long salidaId) {
     }
     @Transactional
     public Map<String, Object> reportar(IncidenciaRequest b) {
         if (b == null || b.tipo() == null) throw new BusinessException("Elige el tipo de novedad.");
         Long id = jdbc.execute((ConnectionCallback<Long>) con -> {
-            try (CallableStatement cs = con.prepareCall("{call PKG_CAMPO.reportar_incidencia(?, ?, ?, ?)}")) {
+            try (CallableStatement cs = con.prepareCall("{call PKG_CAMPO.reportar_incidencia(?, ?, ?, ?, ?)}")) {
                 if (b.operacionId() == null) cs.setNull(1, Types.NUMERIC); else cs.setLong(1, b.operacionId());
                 cs.setString(2, b.tipo());
                 cs.setString(3, b.descripcion());
                 cs.registerOutParameter(4, Types.NUMERIC);
+                if (b.salidaId() == null) cs.setNull(5, Types.NUMERIC); else cs.setLong(5, b.salidaId());
                 cs.execute();
                 return cs.getLong(4);
             }
@@ -228,6 +297,7 @@ public class MisAsignacionesService {
         Map<String, Object> r = new LinkedHashMap<>();
         r.put("pasajeros", jdbc.queryForList("SELECT m.pasajero_id, m.pasajero, m.tipo_documento, m.numero_documento, "
                 + "m.nacionalidad, m.edad_al_viajar, m.codigo_reserva, m.punto_recojo, m.hora_recojo, "
+                + "m.telefono, m.idioma, m.restricciones, m.contacto_emergencia, m.telefono_emergencia, "
                 + "c.nombre_completo AS titular, c.telefono AS telefono_titular "
                 + "FROM VW_MANIFIESTO_SALIDA m JOIN RESERVAS r ON r.codigo_reserva = m.codigo_reserva "
                 + "JOIN CLIENTES c ON c.cliente_id = r.cliente_id WHERE m.salida_id = ? "

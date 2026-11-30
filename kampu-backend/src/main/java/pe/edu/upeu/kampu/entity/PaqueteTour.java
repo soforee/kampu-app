@@ -52,6 +52,9 @@ public class PaqueteTour {
     @Column(name = "servicios_incluidos")
     private String serviciosIncluidos;
 
+    @Column(name = "servicios_no_incluidos")
+    private String serviciosNoIncluidos;
+
     public String getServiciosIncluidos() {
         return serviciosIncluidos;
     }
@@ -165,5 +168,13 @@ public class PaqueteTour {
 
     public void setEstado(String estado) {
         this.estado = estado;
+    }
+
+    public String getServiciosNoIncluidos() {
+        return serviciosNoIncluidos;
+    }
+
+    public void setServiciosNoIncluidos(String serviciosNoIncluidos) {
+        this.serviciosNoIncluidos = serviciosNoIncluidos;
     }
 }

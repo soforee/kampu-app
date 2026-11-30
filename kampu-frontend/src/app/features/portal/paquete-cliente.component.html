@@ -61,6 +61,15 @@
                 <dd class="font-medium text-zinc-900">{{ p.puntoRecojo || 'Por definir por la agencia' }}@if (p.horaRecojo) { · {{ p.horaRecojo | date:'dd/MM HH:mm' }} }</dd>
                 @if (p.direccionRecojo) { <dd class="text-xs text-zinc-500">{{ p.direccionRecojo }}</dd> }
               </div>
+              <div class="col-span-2 sm:col-span-3"><dt class="text-xs text-zinc-500">¿Llegas en avión? <span class="opt">Así el conductor te espera en el aeropuerto</span></dt>
+                @if (editable()) {
+                  <dd class="mt-1 flex flex-wrap gap-2">
+                    <input class="field w-28 uppercase" maxlength="8" placeholder="LA2040" [(ngModel)]="vueloNumero" aria-label="Número de vuelo">
+                    <input type="datetime-local" class="field w-56" [(ngModel)]="vueloLlegada" aria-label="Llegada del vuelo">
+                    <button type="button" class="btn-light btn-sm" [disabled]="enviando() || !vueloCambiado()" (click)="guardarVuelo()">Guardar vuelo</button>
+                  </dd>
+                } @else { <dd class="font-medium text-zinc-900">@if (p.vueloNumero) { {{ p.vueloNumero }} · llega {{ p.vueloLlegada | date:'dd/MM HH:mm' }} } @else { — }</dd> }
+              </div>
               @if (p.habitacion) {
                 <div class="col-span-2 sm:col-span-3"><dt class="text-xs text-zinc-500">Hospedaje</dt>
                   <dd class="font-medium text-zinc-900">{{ p.habitacion }} · {{ p.hotel }} · {{ p.noches }} noche(s)</dd>
@@ -104,8 +113,10 @@
               <ul class="mt-3 divide-y divide-zinc-100 rounded-lg border border-zinc-200">
                 @for (x of detalle()!.pasajeros; track x.pasajeroId) {
                   <li class="flex items-center justify-between gap-3 px-4 py-3 text-sm">
-                    <span class="text-zinc-900">{{ x.nombreCompleto }}</span>
-                    <span class="flex items-center gap-2 text-zinc-500">{{ x.tipoDocumento }} {{ x.numeroDocumento }}
+                    <span class="min-w-0"><span class="block text-zinc-900">{{ x.nombreCompleto }}</span>
+                      <span class="block text-xs text-zinc-500">{{ resumenViaje(x) || (editable() ? 'Agrega su teléfono, alergias o contacto de emergencia' : '') }}</span></span>
+                    <span class="flex shrink-0 items-center gap-2 text-zinc-500">{{ x.tipoDocumento }} {{ x.numeroDocumento }}
+                      @if (editable()) { <button type="button" class="icon-btn" data-tip="Datos para el viaje" aria-label="Datos para el viaje" (click)="viajeDe.set(x)"><app-icon name="edit" size="w-4 h-4" /></button> }
                       @if (editable()) { <button type="button" class="icon-btn-danger" data-tip="Quitar pasajero" aria-label="Quitar pasajero" (click)="quitarPasajero(x.pasajeroId, x.nombreCompleto)"><app-icon name="trash" size="w-4 h-4" /></button> }
                     </span>
                   </li>
@@ -188,3 +199,7 @@
     }
   </main>
 </div>
+
+@if (viajeDe(); as x) {
+  <app-datos-viaje [nombre]="x.nombreCompleto" [valor]="x" [ocupado]="enviando()" (guardar)="guardarViaje($event)" (cerrar)="viajeDe.set(null)" />
+}

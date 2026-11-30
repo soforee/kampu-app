@@ -21,7 +21,7 @@ public class PortalClienteService {
     private static final String COLUMNAS = "reserva_id, codigo_reserva, salida_id, paquete_id, paquete_nombre, imagen, dias, noches, "
             + "fecha_inicio, fecha_fin, estado_salida, salida_garantizada, pasajeros, precio_unitario, descuento, fecha_reserva, "
             + "estado_reserva, estado_ejecucion, estado_pago, monto_total, monto_pagado, saldo, monto_por_validar, "
-            + "punto_recojo, direccion_recojo, hora_recojo, habitacion, hotel, monto_hospedaje";
+            + "punto_recojo, direccion_recojo, hora_recojo, habitacion, hotel, monto_hospedaje, vuelo_numero, vuelo_llegada";
 
     private final PortalJdbc portal;
     private final PaqueteTourRepository paqueteRepository;
@@ -88,6 +88,27 @@ public class PortalClienteService {
     public void eliminarPasajero(Long pasajeroId) {
         Long clienteId = clienteActual();
         portal.ejecutar(con -> eliminarPasajero(con, clienteId, pasajeroId));
+    }
+
+    public void datosViaje(Long pasajeroId, DatosViajeDTO d) {
+        Long clienteId = clienteActual();
+        portal.ejecutar(con -> datosViaje(con, clienteId, pasajeroId, d));
+    }
+
+    public void vuelo(Long reservaId, VueloRequestDTO d) {
+        Long clienteId = clienteActual();
+        portal.ejecutar(con -> vuelo(con, clienteId, reservaId, d));
+    }
+
+    public void datosViajeInvitado(String codigo, String clave, Long pasajeroId, DatosViajeDTO d) {
+        comoInvitado(codigo, clave, (con, clienteId, reservaId) -> {
+            pasajeroDeReserva(con, pasajeroId, reservaId);
+            return datosViaje(con, clienteId, pasajeroId, d);
+        });
+    }
+
+    public void vueloInvitado(String codigo, String clave, VueloRequestDTO d) {
+        comoInvitado(codigo, clave, (con, clienteId, reservaId) -> vuelo(con, clienteId, reservaId, d));
     }
 
     public String solicitarAnulacion(Long reservaId, String motivo) {
@@ -188,7 +209,8 @@ public class PortalClienteService {
                     pasajeros.add(new PortalDetalleDTO.PortalPasajeroDTO(rs.getLong("pasajero_id"), rs.getString("nombre_completo"),
                             rs.getString("tipo_documento"), rs.getString("numero_documento"),
                             rs.getString("nacionalidad") == null ? "" : rs.getString("nacionalidad"),
-                            nacimiento == null ? null : nacimiento.toLocalDate()));
+                            nacimiento == null ? null : nacimiento.toLocalDate(), rs.getString("telefono"), rs.getString("idioma"),
+                            rs.getString("restricciones"), rs.getString("contacto_emergencia"), rs.getString("telefono_emergencia")));
                 }
             }
         }
@@ -221,8 +243,10 @@ public class PortalClienteService {
     private PortalDetalleDTO.PortalPasajeroDTO registrarPasajero(Connection con, Long clienteId, Long reservaId,
                                                                  PasajeroRequestDTO p) throws SQLException {
         if (!Reglas.documentoValido(p.tipoDocumento(), p.numeroDocumento())) throw new BusinessException(Reglas.MSG_DOCUMENTO);
+        DatosViajeDTO v = p.viaje();
+        v.validar();
         long pasajeroId;
-        try (CallableStatement cs = con.prepareCall("{call PKG_GESTION_PAQUETES_CLIENTE.registrar_pasajero(?, ?, ?, ?, ?, ?, ?, ?)}")) {
+        try (CallableStatement cs = con.prepareCall("{call PKG_GESTION_PAQUETES_CLIENTE.registrar_pasajero(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)}")) {
             cs.setLong(1, clienteId);
             cs.setLong(2, reservaId);
             cs.setString(3, p.nombreCompleto().trim());
@@ -232,11 +256,57 @@ public class PortalClienteService {
             if (p.fechaNacimiento() == null) cs.setNull(7, Types.DATE);
             else cs.setDate(7, Date.valueOf(p.fechaNacimiento()));
             cs.registerOutParameter(8, Types.NUMERIC);
+            cs.setString(9, DatosViajeDTO.limpio(v.telefono()));
+            cs.setString(10, DatosViajeDTO.limpio(v.idioma()));
+            cs.setString(11, DatosViajeDTO.limpio(v.restricciones()));
+            cs.setString(12, DatosViajeDTO.limpio(v.contactoEmergencia()));
+            cs.setString(13, DatosViajeDTO.limpio(v.telefonoEmergencia()));
             cs.execute();
             pasajeroId = cs.getLong(8);
         }
         return new PortalDetalleDTO.PortalPasajeroDTO(pasajeroId, p.nombreCompleto().trim(), p.tipoDocumento(),
-                p.numeroDocumento().trim().toUpperCase(), p.nacionalidad() == null ? "" : p.nacionalidad().trim(), p.fechaNacimiento());
+                p.numeroDocumento().trim().toUpperCase(), p.nacionalidad() == null ? "" : p.nacionalidad().trim(), p.fechaNacimiento(),
+                DatosViajeDTO.limpio(v.telefono()), DatosViajeDTO.limpio(v.idioma()), DatosViajeDTO.limpio(v.restricciones()),
+                DatosViajeDTO.limpio(v.contactoEmergencia()), DatosViajeDTO.limpio(v.telefonoEmergencia()));
+    }
+
+    private Void datosViaje(Connection con, Long clienteId, Long pasajeroId, DatosViajeDTO v) throws SQLException {
+        v.validar();
+        try (CallableStatement cs = con.prepareCall("{call PKG_GESTION_PAQUETES_CLIENTE.datos_viaje_pasajero(?, ?, ?, ?, ?, ?, ?)}")) {
+            cs.setLong(1, clienteId);
+            cs.setLong(2, pasajeroId);
+            cs.setString(3, DatosViajeDTO.limpio(v.telefono()));
+            cs.setString(4, DatosViajeDTO.limpio(v.idioma()));
+            cs.setString(5, DatosViajeDTO.limpio(v.restricciones()));
+            cs.setString(6, DatosViajeDTO.limpio(v.contactoEmergencia()));
+            cs.setString(7, DatosViajeDTO.limpio(v.telefonoEmergencia()));
+            cs.execute();
+        }
+        return null;
+    }
+
+    private Void vuelo(Connection con, Long clienteId, Long reservaId, VueloRequestDTO v) throws SQLException {
+        v.validar();
+        try (CallableStatement cs = con.prepareCall("{call PKG_GESTION_PAQUETES_CLIENTE.registrar_vuelo(?, ?, ?, ?)}")) {
+            cs.setLong(1, clienteId);
+            cs.setLong(2, reservaId);
+            cs.setString(3, v.numero());
+            if (v.vueloLlegada() == null) cs.setNull(4, Types.TIMESTAMP);
+            else cs.setTimestamp(4, Timestamp.valueOf(v.vueloLlegada()));
+            cs.execute();
+        }
+        return null;
+    }
+
+    private static void pasajeroDeReserva(Connection con, Long pasajeroId, Long reservaId) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement("SELECT reserva_id FROM PASAJEROS_RESERVA WHERE pasajero_id = ?")) {
+            ps.setLong(1, pasajeroId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next() || rs.getLong(1) != reservaId) {
+                    throw new AccesoDenegadoException("Ese pasajero no pertenece a tu reserva.");
+                }
+            }
+        }
     }
 
     private Void eliminarPasajero(Connection con, Long clienteId, Long pasajeroId) throws SQLException {
@@ -287,7 +357,8 @@ public class PortalClienteService {
                 rs.getBigDecimal("monto_total"), rs.getBigDecimal("monto_pagado"), rs.getBigDecimal("saldo"),
                 rs.getBigDecimal("monto_por_validar"), rs.getString("punto_recojo"), rs.getString("direccion_recojo"),
                 recojo == null ? null : recojo.toLocalDateTime(), rs.getString("habitacion"), rs.getString("hotel"),
-                rs.getBigDecimal("monto_hospedaje"));
+                rs.getBigDecimal("monto_hospedaje"), rs.getString("vuelo_numero"),
+                rs.getTimestamp("vuelo_llegada") == null ? null : rs.getTimestamp("vuelo_llegada").toLocalDateTime());
     }
 
     private Long clienteActual() {

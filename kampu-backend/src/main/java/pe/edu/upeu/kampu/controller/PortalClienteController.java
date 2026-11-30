@@ -55,6 +55,20 @@ public class PortalClienteController {
     }
 
     @PreAuthorize("hasAuthority('VER_PAQUETES_PROPIOS')")
+    @PutMapping("/pasajeros/{pasajeroId}/datos-viaje")
+    public ResponseEntity<Void> datosViaje(@PathVariable Long pasajeroId, @Valid @RequestBody DatosViajeDTO dto) {
+        portalService.datosViaje(pasajeroId, dto);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PreAuthorize("hasAuthority('VER_PAQUETES_PROPIOS')")
+    @PutMapping("/paquetes/{reservaId}/vuelo")
+    public ResponseEntity<Void> vuelo(@PathVariable Long reservaId, @Valid @RequestBody VueloRequestDTO dto) {
+        portalService.vuelo(reservaId, dto);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PreAuthorize("hasAuthority('VER_PAQUETES_PROPIOS')")
     @DeleteMapping("/pasajeros/{pasajeroId}")
     public ResponseEntity<Void> eliminarPasajero(@PathVariable Long pasajeroId) {
         portalService.eliminarPasajero(pasajeroId);

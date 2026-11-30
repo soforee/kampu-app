@@ -77,6 +77,12 @@ public class ReservaController {
     }
 
     @PreAuthorize("hasAuthority('GESTIONAR_RESERVAS')")
+    @PatchMapping("/{id}/vuelo")
+    public ResponseEntity<ReservaDTO> vuelo(@PathVariable Long id, @Valid @RequestBody VueloRequestDTO dto) {
+        return ResponseEntity.ok(reservaService.vuelo(id, dto));
+    }
+
+    @PreAuthorize("hasAuthority('GESTIONAR_RESERVAS')")
     @PostMapping("/{id}/pasajeros")
     public ResponseEntity<PasajeroReservaDTO> agregarPasajero(@PathVariable Long id, @Valid @RequestBody PasajeroRequestDTO dto) {
         return new ResponseEntity<>(reservaService.agregarPasajero(id, dto), HttpStatus.CREATED);

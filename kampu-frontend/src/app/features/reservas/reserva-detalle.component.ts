@@ -6,7 +6,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { TourStore } from '../../core/services/tour-store.service';
 import { AlertService } from '../../core/services/alert.service';
-import { EstadoTransaccion, FormaReembolso, MetodoPago, Moneda, PasajeroDraft, PuntoRecojo, TipoDocumento } from '../../core/models';
+import { DatosViaje, EstadoTransaccion, FormaReembolso, MetodoPago, Moneda, PasajeroDraft, PasajeroReserva, PuntoRecojo, TipoDocumento } from '../../core/models';
+import { DatosViajeComponent } from '../../shared/datos-viaje.component';
 import { etiqueta, FORMAS_REEMBOLSO, METODOS_PAGO } from '../../core/utils/etiquetas';
 import { aPEN, TASAS, soles } from '../../core/utils/moneda';
 import { BadgeComponent } from '../../shared/badge.component';
@@ -19,7 +20,7 @@ import { PageHeaderComponent } from '../../shared/page-header.component';
 @Component({
   selector: 'app-reserva-detalle',
   standalone: true,
-  imports: [PageHeaderComponent, FormsModule, RouterLink, CurrencyPipe, DatePipe, BadgeComponent, IconComponent, MigasComponent],
+  imports: [DatosViajeComponent, PageHeaderComponent, FormsModule, RouterLink, CurrencyPipe, DatePipe, BadgeComponent, IconComponent, MigasComponent],
   templateUrl: './reserva-detalle.component.html'
 })
 export class ReservaDetalleComponent {
@@ -98,6 +99,7 @@ export class ReservaDetalleComponent {
     this.store.cargar(false, error => {
       if (!error && !this.store.getReserva(this.id)) { this.router.navigate(['/reservas']); return; }
       this.cargarPuntos();
+      this.cargarVuelo();
     });
   }
 
@@ -183,6 +185,37 @@ export class ReservaDetalleComponent {
     this.puntosCargados = true;
     this.recojoSel = this.reserva()?.lugarRecojoId ?? null;
     this.store.puntosRecojo(paqueteId).subscribe({ next: p => this.puntos.set(p) });
+  }
+
+  viajeDe = signal<PasajeroReserva | null>(null);
+  guardarViaje(d: DatosViaje) {
+    const p = this.viajeDe();
+    if (!p || this.store.ocupado()) return;
+    this.ejecutar(this.store.datosViaje(p.pasajeroId, d), 'Datos de viaje guardados', () => this.viajeDe.set(null));
+  }
+  resumenViaje(p: PasajeroReserva) {
+    return [p.telefono, p.idioma, p.restricciones, p.contactoEmergencia ? 'Emergencia: ' + p.contactoEmergencia : null].filter(x => x).join(' · ');
+  }
+
+  vueloNumero = '';
+  vueloLlegada = '';
+  private vueloCargado = false;
+  private cargarVuelo() {
+    const r = this.reserva();
+    if (!r || this.vueloCargado) return;
+    this.vueloCargado = true;
+    this.vueloNumero = r.vueloNumero ?? '';
+    this.vueloLlegada = r.vueloLlegada ? r.vueloLlegada.slice(0, 16) : '';
+  }
+  vueloCambiado() {
+    const r = this.reserva();
+    return !!r && (this.vueloNumero.trim().toUpperCase() !== (r.vueloNumero ?? '') || this.vueloLlegada !== (r.vueloLlegada ?? '').slice(0, 16));
+  }
+  guardarVuelo() {
+    const n = this.vueloNumero.trim();
+    if (!!n !== !!this.vueloLlegada) { this.alerts.toast('Indica el número de vuelo y su hora de llegada juntos', 'error'); return; }
+    if (n && !/^[A-Za-z0-9]{2}[A-Za-z]?[ -]?[0-9]{1,4}$/.test(n)) { this.alerts.toast('El vuelo tiene el formato de la aerolínea y el número, ej. LA2040', 'error'); return; }
+    this.ejecutar(this.store.vuelo(this.id, n || null, this.vueloLlegada || null), n ? 'Vuelo guardado' : 'Vuelo quitado');
   }
 
   cambiarRecojo() {

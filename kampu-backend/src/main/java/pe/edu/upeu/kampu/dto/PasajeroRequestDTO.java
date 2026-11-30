@@ -23,6 +23,21 @@ public record PasajeroRequestDTO(
         @Pattern(regexp = Reglas.NACIONALIDAD, message = "La nacionalidad solo admite letras y espacios.")
         String nacionalidad,
         @Past(message = "La fecha de nacimiento debe ser anterior a hoy.")
-        LocalDate fechaNacimiento
+        LocalDate fechaNacimiento,
+        @Size(max = 20, message = "El teléfono admite máximo 20 caracteres.")
+        @Pattern(regexp = Reglas.TELEFONO, message = Reglas.MSG_TELEFONO)
+        String telefono,
+        @Size(max = 30, message = "El idioma admite máximo 30 caracteres.")
+        String idioma,
+        @Size(max = 300, message = "Las restricciones admiten máximo 300 caracteres.")
+        String restricciones,
+        @Size(max = 100, message = "El contacto de emergencia admite máximo 100 caracteres.")
+        String contactoEmergencia,
+        @Size(max = 20, message = "El teléfono de emergencia admite máximo 20 caracteres.")
+        @Pattern(regexp = Reglas.TELEFONO, message = Reglas.MSG_TELEFONO)
+        String telefonoEmergencia
 ) {
+    public DatosViajeDTO viaje() {
+        return new DatosViajeDTO(telefono, idioma, restricciones, contactoEmergencia, telefonoEmergencia);
+    }
 }
