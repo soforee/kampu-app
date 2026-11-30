@@ -1,4 +1,4 @@
-<app-page-header titulo="Tráfico" subtitulo="Cada salida con sus traslados (aeropuerto → hotel, hotel → atractivo…): despliégala para verlos y añade los que falten." />
+<app-page-header titulo="Tráfico" subtitulo="Cada salida con sus traslados. Se generan solos desde la ruta del paquete al garantizarse la salida: aquí se asignan vehículo y conductor." />
 
 <div class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
   <app-tarjeta-dato etiqueta="Por asignar" icono="alert" [valor]="resumen().porAsignar" detalle="Sin vehículo ni conductor" />
@@ -48,6 +48,18 @@
                   <span class="block text-xs text-zinc-500">@if (g.salida) { {{ g.salida.fechaInicio | date:'dd/MM' }}@if (g.salida.fechaFin !== g.salida.fechaInicio) { al {{ g.salida.fechaFin | date:'dd/MM' }} } · } {{ g.todos.length }} traslado(s)</span>
                 </span>
               </button>
+              @if (g.salida && g.progreso.total) {
+                <div class="mt-2 ml-6 max-w-[220px]" [attr.data-testid]="'progreso-' + g.clave">
+                  <div class="flex h-1.5 overflow-hidden rounded-full bg-zinc-200" role="img" [attr.aria-label]="g.progreso.asignados + ' de ' + g.progreso.total + ' traslados asignados'">
+                    <span class="bg-brand-700" [style.width]="ancho(g.progreso.completados, g.progreso.total)"></span>
+                    <span class="bg-brand-500" [style.width]="ancho(g.progreso.enCurso, g.progreso.total)"></span>
+                    <span class="bg-brand-300" [style.width]="ancho(g.progreso.asignados - g.progreso.enCurso - g.progreso.completados, g.progreso.total)"></span>
+                  </div>
+                  <div class="mt-1 text-[11px] text-zinc-500">
+                    {{ g.progreso.asignados }} de {{ g.progreso.total }} asignados@if (g.progreso.enCurso) { · {{ g.progreso.enCurso }} en ruta }@if (g.progreso.completados) { · {{ g.progreso.completados }} completados }
+                  </div>
+                </div>
+              }
             </td>
             <td data-label="Horario" class="td whitespace-nowrap">
               @if (g.todos[0]; as o) {
@@ -76,8 +88,13 @@
             </td>
             <td data-label="" class="td col-acciones text-right whitespace-nowrap">
               <div class="actions">
+                @if (puedeGenerar(g)) {
+                  <button type="button" class="btn-brand btn-sm" [disabled]="generando() === g.salidaId" (click)="generar(g)" [attr.data-testid]="'generar-' + g.clave"
+                          data-tip="Crea los traslados de la ruta del paquete que aún faltan"><app-icon name="sparkles" size="w-3.5 h-3.5" /> Generar {{ g.pendientesRuta }}</button>
+                }
                 @if (puedeAnadir(g)) {
-                  <button type="button" class="btn-light btn-sm" (click)="nuevaPara(g)" [attr.data-testid]="'anadir-' + g.clave"><app-icon name="plus" size="w-3.5 h-3.5" /> Añadir traslado</button>
+                  <button type="button" class="btn-light btn-sm" (click)="nuevaPara(g)" [attr.data-testid]="'anadir-' + g.clave"
+                          [attr.data-tip]="g.salida ? 'Un traslado fuera de la ruta del paquete' : null"><app-icon name="plus" size="w-3.5 h-3.5" /> {{ g.salida ? 'Traslado extra' : 'Añadir traslado' }}</button>
                 }
                 @if (g.todos.length) {
                   <button type="button" class="icon-btn" [attr.data-tip]="abiertos().has(g.clave) ? 'Ocultar traslados' : 'Ver traslados'" [attr.aria-label]="abiertos().has(g.clave) ? 'Ocultar traslados' : 'Ver traslados'" (click)="alternarGrupo(g.clave)">
@@ -91,6 +108,7 @@
             <tr [class.fila-nueva]="store.resaltado() === 'operacion-' + o.operacionId" class="border-t border-zinc-100 bg-zinc-50/60" [class.opacity-60]="o.estadoActual === 'CANCELADO'">
               <td data-label="Traslado" class="td pl-10">
                 <div class="whitespace-nowrap font-medium text-zinc-900">{{ o.codigoOperacion }}</div>
+                @if (o.salidaId) { <div class="text-[11px] text-zinc-500">{{ o.tramoId ? 'De la ruta' : 'Extra' }}</div> }
               </td>
               <td data-label="Horario" class="td whitespace-nowrap">
                 <div class="text-zinc-900">{{ o.horaProgramadaSalida | date:'dd/MM HH:mm' }}</div>
@@ -132,7 +150,7 @@
               </td>
             </tr>
             } @empty {
-              <tr class="border-t border-zinc-100 bg-zinc-50/60"><td colspan="7" class="td pl-10 text-sm text-zinc-500">Aún no hay traslados para esta salida. Usa «Añadir traslado».</td></tr>
+              <tr class="border-t border-zinc-100 bg-zinc-50/60"><td colspan="7" class="td pl-10 text-sm text-zinc-500">@if (g.salida && g.pendientesRuta) { Aún no hay traslados: se generan desde la ruta del paquete al garantizarse la salida, o antes con «Generar». } @else { Aún no hay traslados para esta salida. Agrega la ruta en el paquete o usa «Traslado extra». }</td></tr>
             }
           }
         } @empty {

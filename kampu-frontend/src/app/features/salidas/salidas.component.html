@@ -1,5 +1,5 @@
 <app-page-header titulo="Salidas" subtitulo="Las próximas primero. Abre una salida para ver sus pasajeros y lo que le falta.">
-  @if (editable) { <button type="button" class="btn-dark" (click)="nuevo()"><app-icon name="plus" size="w-4 h-4" /> Nueva salida</button> }
+  @if (editable) { <button type="button" class="btn-dark" (click)="nuevo()"><app-icon name="plus" size="w-4 h-4" /> Programar salida</button> }
 </app-page-header>
 
 <div class="toolbar">
@@ -64,23 +64,40 @@
 </div>
 
 @if (abierto()) {
-  <app-modal icono="calendar" subtitulo="Fecha, cupos y guía de un paquete" [titulo]="editId ? 'Editar salida' : 'Nueva salida'" (cerrar)="abierto.set(false)">
+  <app-modal icono="calendar" [subtitulo]="editId ? 'Fecha, cupos y guía de un paquete' : 'Elige el paquete y la fecha: lo demás se hereda del paquete'" [titulo]="editId ? 'Editar salida' : 'Programar salida'" (cerrar)="abierto.set(false)">
     <div class="space-y-4">
       <p class="text-xs text-zinc-500">Los campos con <span class="text-rose-500">*</span> son obligatorios.</p>
       <div class="form-section">
         <div class="form-section-title">Paquete y fechas</div>
         <div>
           <label class="label req">Paquete</label>
-          <select class="field" [(ngModel)]="form.paqueteId" (blur)="v.tocar('paquete')" [class.field-invalid]="v.error('paquete')">
+          <select class="field" [(ngModel)]="form.paqueteId" (ngModelChange)="elegirPaquete()" (blur)="v.tocar('paquete')" [class.field-invalid]="v.error('paquete')">
             <option [ngValue]="0" disabled>Selecciona un paquete</option>
-            @for (p of store.paquetes(); track p.paqueteId) { <option [ngValue]="p.paqueteId">{{ p.nombre }} ({{ p.dias }}D / {{ p.noches }}N)</option> }
+            @for (p of store.paquetes(); track p.paqueteId) { @if (p.estado === 'ACTIVO' || p.paqueteId === form.paqueteId) { <option [ngValue]="p.paqueteId">{{ p.nombre }} ({{ p.dias }}D / {{ p.noches }}N)</option> } }
           </select>@if (v.error('paquete'); as e) { <p class="field-error">{{ e }}</p> }
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div><label class="label req">Fecha inicio</label><input type="date" class="field" [min]="editId ? null : hoy" [(ngModel)]="form.fechaInicio" (blur)="v.tocar('inicio')" [class.field-invalid]="v.error('inicio')">@if (v.error('inicio'); as e) { <p class="field-error">{{ e }}</p> }</div>
           <div><label class="label">Fecha fin</label><input type="date" class="field bg-zinc-50" [value]="fechaFin" disabled><p class="hint">Se calcula con los días del paquete.</p></div>
         </div>
+        @if (noOpera) { <p class="hint !text-amber-800">El paquete no suele operar ese día de la semana. Revisa si es correcto.</p> }
       </div>
+      @if (!editId && paqueteSel; as p) {
+        <div class="rounded-lg border border-zinc-200 bg-zinc-50 p-4 text-sm" data-testid="hereda">
+          <div class="mb-2 text-xs font-medium uppercase tracking-wide text-zinc-500">Se hereda del paquete</div>
+          <ul class="grid grid-cols-1 gap-1.5 sm:grid-cols-2 text-zinc-700">
+            <li class="flex items-center gap-1.5"><app-icon name="users" size="w-3.5 h-3.5" /> {{ form.cuposMaximos }} cupos · garantiza con {{ p.minimoPasajeros }}</li>
+            <li class="flex items-center gap-1.5"><app-icon name="clock" size="w-3.5 h-3.5" /> Inicio {{ p.horaInicio }} · {{ p.dias }} día(s)</li>
+            <li class="flex items-center gap-1.5 sm:col-span-2"><app-icon name="truck" size="w-3.5 h-3.5" />
+              <span>@if (tramosPaquete() === null) { Ruta del paquete… }
+              @else if (tramosPaquete()) { Ruta de {{ tramosPaquete() }} tramo(s): sus traslados se generan en Tráfico al garantizarse }
+              @else { El paquete no tiene ruta: los traslados se programan a mano en Tráfico }</span>
+            </li>
+          </ul>
+          @if (!ajustar()) { <button type="button" class="link mt-3 text-xs" (click)="ajustar.set(true)">Cambiar cupos o asignar guía</button> }
+        </div>
+      }
+      @if (ajustar()) {
       <div class="form-section">
         <div class="form-section-title">Cupos y guía</div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -92,18 +109,21 @@
               @for (g of store.guias(); track g.personalId) { <option [ngValue]="g.personalId">{{ g.nombreCompleto }} · {{ store.nombreProveedor(g.proveedorId) }}</option> }
             </select>
           </div>
-          <div>
-            <label class="label req">Estado</label>
-            <select class="field" [(ngModel)]="form.estado">
-              @for (e of estados; track e) { <option [value]="e">{{ etiqueta(e) }}</option> }
-            </select>
-          </div>
+          @if (editId) {
+            <div>
+              <label class="label req">Estado</label>
+              <select class="field" [(ngModel)]="form.estado">
+                @for (e of estados; track e) { <option [value]="e">{{ etiqueta(e) }}</option> }
+              </select>
+            </div>
+          }
         </div>
-        @if (!editId) { <div class="alert-info !py-2.5 !text-xs"><span>La fecha de fin y los cupos disponibles los calcula la base de datos. Pasa sola a garantizada cuando llega al mínimo de pasajeros del paquete; las reservas de la misma fecha se suman a esta salida. Vehículos y conductores se asignan en <a class="link" routerLink="/operaciones">Tráfico</a>.</span></div> }
         @if (faltanteActual) {
           <div class="alert-warn !py-2.5 !text-xs"><span>El transporte asignado no alcanza en todos los tramos: {{ faltanteActual }}.</span></div>
         }
       </div>
+      }
+      @if (!editId) { <div class="alert-info !py-2.5 !text-xs"><span>Pasa sola a garantizada al llegar al mínimo de pasajeros, y las reservas de esa fecha se suman a esta salida. Vehículos y conductores se asignan en <a class="link" routerLink="/operaciones">Tráfico</a>.</span></div> }
       <div class="form-actions">
         <button type="button" class="btn-light" (click)="abierto.set(false)">Cancelar</button>
         <button type="button" class="btn-brand" (click)="guardar()"><app-icon name="check" size="w-4 h-4" /> Guardar</button>

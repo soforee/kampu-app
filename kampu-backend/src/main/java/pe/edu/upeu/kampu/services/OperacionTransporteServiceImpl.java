@@ -405,6 +405,7 @@ public class OperacionTransporteServiceImpl implements IOperacionTransporteServi
                 v == null ? null : v.getPlaca(), c == null ? null : c.getNombreCompleto(), e.nombre(), e.orden(),
                 realSalida, realLlegada,
                 realSalida == null ? null : (int) Duration.between(o.getHoraSalida(), realSalida).toMinutes(),
-                realLlegada == null ? null : (int) Duration.between(o.getHoraLlegada(), realLlegada).toMinutes());
+                realLlegada == null ? null : (int) Duration.between(o.getHoraLlegada(), realLlegada).toMinutes(),
+                o.getTramoId());
     }
 }

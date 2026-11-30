@@ -62,6 +62,17 @@ public class PaqueteTourController {
         return ResponseEntity.noContent().build();
     }
 
+    @GetMapping("/{id}/tramos")
+    public ResponseEntity<List<TramoDTO>> tramos(@PathVariable Long id) {
+        return ResponseEntity.ok(catalogo.tramos(id));
+    }
+
+    @PreAuthorize("hasAuthority('GESTIONAR_CATALOGO')")
+    @PutMapping("/{id}/tramos")
+    public ResponseEntity<List<TramoDTO>> guardarTramos(@PathVariable Long id, @RequestBody List<@Valid TramoRequestDTO> tramos) {
+        return ResponseEntity.ok(catalogo.guardarTramos(id, tramos));
+    }
+
     @GetMapping
     public ResponseEntity<List<PaqueteTourDTO>> listar() {
         return ResponseEntity.ok(paqueteService.listarTodo());
