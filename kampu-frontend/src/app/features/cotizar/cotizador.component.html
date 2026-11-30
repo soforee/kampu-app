@@ -79,7 +79,7 @@
                     <span class="linea-dia">Día {{ d[0] }}</span>
                     <div class="space-y-1.5">
                       @for (a of d[1]; track a.itinerarioId) {
-                        <p class="text-sm text-zinc-700">@if (a.horaInicio) { <span class="mr-1.5 tabular-nums text-zinc-400">{{ a.horaInicio }}</span> }<span class="font-medium text-zinc-900">{{ a.titulo }}</span>@if (a.lugar) { <span class="text-zinc-500"> · {{ a.lugar }}</span> }</p>
+                        <p class="text-sm text-zinc-700">@if (a.horaInicio) { <span class="mr-1.5 tabular-nums text-zinc-500">{{ a.horaInicio }}</span> }<span class="font-medium text-zinc-900">{{ a.titulo }}</span>@if (a.lugar) { <span class="text-zinc-500"> · {{ a.lugar }}</span> }</p>
                       }
                     </div>
                   </li>
@@ -146,7 +146,7 @@
 
           @if (servicios().length) {
             <section class="bloque">
-              <h2 class="paso-titulo"><span class="paso-num">03</span> Personaliza tu viaje <span class="text-sm font-normal text-zinc-400">opcional</span></h2>
+              <h2 class="paso-titulo"><span class="paso-num">03</span> Personaliza tu viaje <span class="text-sm font-normal text-zinc-500">opcional</span></h2>
               <div class="mt-5 grid gap-3 sm:grid-cols-2">
                 @for (s of servicios(); track s.servicioId) {
                   <div class="extra" [class.extra-elegido]="!!elegidos[s.servicioId]">
@@ -175,7 +175,7 @@
           }
 
           <section class="bloque">
-            <h2 class="paso-titulo"><span class="paso-num">{{ servicios().length ? '04' : '03' }}</span> ¿Algo que debamos saber? <span class="text-sm font-normal text-zinc-400">opcional</span></h2>
+            <h2 class="paso-titulo"><span class="paso-num">{{ servicios().length ? '04' : '03' }}</span> ¿Algo que debamos saber? <span class="text-sm font-normal text-zinc-500">opcional</span></h2>
             <textarea id="cot-obs" class="field mt-4 min-h-[88px]" maxlength="500" [(ngModel)]="observaciones" (ngModelChange)="recalcular()" aria-label="Comentarios para la agencia"
                       placeholder="Ej. viajamos con niños de 6 y 9 años, llegamos un día antes…"></textarea>
           </section>

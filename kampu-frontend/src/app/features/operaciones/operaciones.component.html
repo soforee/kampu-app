@@ -53,13 +53,13 @@
               @if (g.todos[0]; as o) {
                 <div class="text-zinc-900">{{ o.horaProgramadaSalida | date:'dd/MM HH:mm' }}</div>
                 <div class="text-xs text-zinc-500">Llega {{ o.horaEstimadaLlegada | date:'HH:mm' }}</div>
-              } @else { <span class="text-xs text-zinc-400">—</span> }
+              } @else { <span class="text-xs text-zinc-500">—</span> }
             </td>
             <td data-label="Tramo" class="td">
               @if (g.proxima; as o) {
                 <div class="text-zinc-900">{{ o.origen }}</div>
                 <div class="text-xs text-zinc-500">→ {{ o.destino }}</div>
-                <div class="text-[11px] text-zinc-400">{{ o.codigoOperacion }} · {{ o.horaProgramadaSalida | date:'dd/MM HH:mm' }}</div>
+                <div class="text-[11px] text-zinc-500">{{ o.codigoOperacion }} · {{ o.horaProgramadaSalida | date:'dd/MM HH:mm' }}</div>
               } @else { <span class="text-xs font-medium text-amber-700">Sin traslados programados</span> }
             </td>
             <td data-label="Recursos" class="td">
@@ -240,7 +240,7 @@
           <button type="button" class="btn-dark w-full justify-center" (click)="asignarAutomatico()"><app-icon name="sparkles" size="w-4 h-4" /> Asignación automática</button>
           <p class="hint -mt-3 text-center">Prefiere la flota propia; luego el vehículo con menos asientos vacíos y el conductor con menos horas en el día, del mismo proveedor.</p>
 
-          <div class="flex items-center gap-3 text-xs text-zinc-400"><span class="h-px flex-1 bg-zinc-200"></span>o elige manualmente<span class="h-px flex-1 bg-zinc-200"></span></div>
+          <div class="flex items-center gap-3 text-xs text-zinc-500"><span class="h-px flex-1 bg-zinc-200"></span>o elige manualmente<span class="h-px flex-1 bg-zinc-200"></span></div>
 
           @if (cargandoCandidatos()) {
             <p class="text-sm text-zinc-500 text-center">Consultando disponibilidad…</p>
@@ -254,7 +254,7 @@
                   <button type="button" class="w-full rounded-lg border px-3 py-2 text-left text-sm transition-colors"
                           [class]="vehiculoSel === c.recursoId ? 'border-brand-600 bg-brand-50' : c.motivo ? 'cursor-not-allowed border-zinc-100 bg-zinc-50' : 'border-zinc-200 hover:border-brand-300'"
                           [disabled]="!!c.motivo" (click)="elegirVehiculo(c)">
-                    <div class="flex items-center justify-between gap-2"><span class="font-medium" [class.text-zinc-400]="c.motivo">{{ c.descripcion }}</span><span class="text-xs text-zinc-500">{{ c.capacidadPax }} pax</span></div>
+                    <div class="flex items-center justify-between gap-2"><span class="font-medium" [class.text-zinc-500]="c.motivo">{{ c.descripcion }}</span><span class="text-xs text-zinc-500">{{ c.capacidadPax }} pax</span></div>
                     <div class="text-xs" [class]="c.motivo ? 'text-rose-600' : 'text-zinc-500'">{{ c.proveedor }}@if (c.motivo) { · {{ c.motivo }} }</div>
                   </button>
                 }
@@ -267,7 +267,7 @@
                   <button type="button" class="w-full rounded-lg border px-3 py-2 text-left text-sm transition-colors"
                           [class]="conductorSel === c.recursoId ? 'border-brand-600 bg-brand-50' : c.motivo ? 'cursor-not-allowed border-zinc-100 bg-zinc-50' : 'border-zinc-200 hover:border-brand-300'"
                           [disabled]="!!c.motivo" (click)="elegirConductor(c)">
-                    <div class="flex items-center justify-between gap-2"><span class="font-medium" [class.text-zinc-400]="c.motivo">{{ c.descripcion }}</span><span class="text-xs text-zinc-500">{{ c.horasDia ?? 0 }} h hoy</span></div>
+                    <div class="flex items-center justify-between gap-2"><span class="font-medium" [class.text-zinc-500]="c.motivo">{{ c.descripcion }}</span><span class="text-xs text-zinc-500">{{ c.horasDia ?? 0 }} h hoy</span></div>
                     <div class="text-xs" [class]="c.motivo ? 'text-rose-600' : 'text-zinc-500'">{{ c.proveedor }}@if (c.motivo) { · {{ c.motivo }} }</div>
                   </button>
                 }

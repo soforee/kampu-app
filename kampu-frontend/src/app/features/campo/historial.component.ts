@@ -39,7 +39,7 @@ import { PageHeaderComponent } from '../../shared/page-header.component';
         <tbody>
           @for (t of lista(); track t.operacionId) {
             <tr>
-              <td data-label="Fecha" class="td whitespace-nowrap text-zinc-700">{{ t.horaSalida | date:'dd/MM/yyyy HH:mm' }}<div class="font-mono text-xs text-zinc-400">{{ t.codigoOperacion }}</div></td>
+              <td data-label="Fecha" class="td whitespace-nowrap text-zinc-700">{{ t.horaSalida | date:'dd/MM/yyyy HH:mm' }}<div class="font-mono text-xs text-zinc-500">{{ t.codigoOperacion }}</div></td>
               <td data-label="Ruta" class="td text-zinc-900">{{ t.origen }} → {{ t.destino }}@if (t.paqueteNombre) { <div class="text-xs text-zinc-500">{{ t.paqueteNombre }}</div> }</td>
               <td data-label="Vehículo" class="td text-zinc-700">{{ t.placa }}@if (t.marcaModelo) { <div class="text-xs text-zinc-500">{{ t.marcaModelo }}</div> }</td>
               <td data-label="Pax" class="td text-center tabular-nums">{{ t.abordados || t.paxProgramados }}</td>

@@ -125,6 +125,8 @@ export class DashboardComponent {
     const max = Math.max(...meses.map(m => m.valor), 1);
     return meses.map((m, i) => ({ ...m, alto: Math.max(4, Math.round(m.valor * 100 / max)), actual: i === meses.length - 1 }));
   });
+  graficoVacio = computed(() => this.grafico().every(m => m.valor === 0));
+
   formatoGrafico(v: number) {
     if (!this.comercial()) return `${v} pax`;
     return v >= 1000 ? `S/ ${(Math.round(v / 100) / 10).toLocaleString('es-PE')}K` : `S/ ${Math.round(v)}`;

@@ -32,7 +32,7 @@
             </td>
             <td data-label="Viajeros" class="td text-center tabular-nums text-zinc-700">{{ f.reserva.numeroViajeros }}</td>
             <td data-label="Total" class="td whitespace-nowrap text-right tabular-nums text-zinc-900">{{ f.reserva.montoTotal | currency:'S/' }}</td>
-            <td data-label="Saldo" class="td whitespace-nowrap text-right tabular-nums" [class]="f.saldo > 0 ? 'font-medium text-zinc-900' : 'text-zinc-400'">{{ f.saldo | currency:'S/' }}</td>
+            <td data-label="Saldo" class="td whitespace-nowrap text-right tabular-nums" [class]="f.saldo > 0 ? 'font-medium text-zinc-900' : 'text-zinc-500'">{{ f.saldo | currency:'S/' }}</td>
             <td data-label="Estado" class="td"><app-badge [estado]="f.reserva.estadoReserva" /></td>
             <td data-label="Pago" class="td"><app-badge [estado]="f.reserva.estadoPago" /></td>
             <td data-label="" class="td col-acciones whitespace-nowrap text-right">

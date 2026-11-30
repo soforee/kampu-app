@@ -38,32 +38,40 @@ export class ShellComponent {
 
   private url = toSignal(this.router.events.pipe(filter(e => e instanceof NavigationEnd), map(() => this.router.url)), { initialValue: this.router.url });
 
-  private todo: { ruta: string; texto: string; icono: string; permiso?: Permiso; rol?: string }[] = [
-    { ruta: '/dashboard', texto: 'Panel', icono: 'chart', permiso: 'VER_RESUMEN' },
-    { ruta: '/mis-asignaciones', texto: 'Mis asignaciones', icono: 'flag', permiso: 'VER_ASIGNACIONES_PROPIAS' },
-    { ruta: '/historial-viajes', texto: 'Historial de viajes', icono: 'clock', permiso: 'VER_ASIGNACIONES_PROPIAS', rol: 'CONDUCTOR' },
-    { ruta: '/historial-tours', texto: 'Historial de tours', icono: 'clock', permiso: 'VER_ASIGNACIONES_PROPIAS', rol: 'GUIA' },
-    { ruta: '/mi-vehiculo', texto: 'Mi vehículo', icono: 'truck', permiso: 'VER_ASIGNACIONES_PROPIAS', rol: 'CONDUCTOR' },
-    { ruta: '/mis-novedades', texto: 'Reportar novedad', icono: 'alert', permiso: 'VER_ASIGNACIONES_PROPIAS' },
-    { ruta: '/disponibilidad', texto: 'Disponibilidad', icono: 'calendar', permiso: 'VER_ASIGNACIONES_PROPIAS' },
-    { ruta: '/cotizaciones', texto: 'Cotizaciones', icono: 'inbox', permiso: 'VER_COTIZACIONES' },
-    { ruta: '/reservas', texto: 'Reservas', icono: 'ticket', permiso: 'VER_RESERVAS' },
-    { ruta: '/salidas', texto: 'Salidas', icono: 'calendar', permiso: 'VER_RESUMEN' },
-    { ruta: '/paquetes', texto: 'Paquetes', icono: 'package', permiso: 'GESTIONAR_CATALOGO' },
-    { ruta: '/servicios-adicionales', texto: 'Adicionales', icono: 'tag', permiso: 'GESTIONAR_CATALOGO' },
-    { ruta: '/pagos', texto: 'Pagos', icono: 'card', permiso: 'VER_MONTOS' },
-    { ruta: '/clientes', texto: 'Clientes', icono: 'users', permiso: 'VER_CLIENTES' },
-    { ruta: '/operaciones', texto: 'Tráfico', icono: 'truck', permiso: 'VER_OPERACIONES' },
-    { ruta: '/novedades', texto: 'Novedades en ruta', icono: 'alert', permiso: 'VER_OPERACIONES' },
-    { ruta: '/personal', texto: 'Personal', icono: 'users', permiso: 'VER_LOGISTICA' },
-    { ruta: '/vehiculos', texto: 'Vehículos', icono: 'truck', permiso: 'VER_LOGISTICA' },
-    { ruta: '/proveedores', texto: 'Proveedores', icono: 'map-pin', permiso: 'VER_LOGISTICA' },
-    { ruta: '/usuarios', texto: 'Usuarios', icono: 'id', permiso: 'GESTIONAR_USUARIOS' },
-    { ruta: '/resenas', texto: 'Reseñas', icono: 'sparkles', permiso: 'MODERAR_RESENAS' },
-    { ruta: '/auditoria', texto: 'Auditoría', icono: 'file-text', permiso: 'VER_AUDITORIA' }
+  private todo: { ruta: string; texto: string; icono: string; grupo: string; permiso?: Permiso; rol?: string }[] = [
+    { ruta: '/mis-asignaciones', texto: 'Mis asignaciones', icono: 'flag', grupo: 'Mi trabajo', permiso: 'VER_ASIGNACIONES_PROPIAS' },
+    { ruta: '/historial-viajes', texto: 'Historial de viajes', icono: 'clock', grupo: 'Mi trabajo', permiso: 'VER_ASIGNACIONES_PROPIAS', rol: 'CONDUCTOR' },
+    { ruta: '/historial-tours', texto: 'Historial de tours', icono: 'clock', grupo: 'Mi trabajo', permiso: 'VER_ASIGNACIONES_PROPIAS', rol: 'GUIA' },
+    { ruta: '/mi-vehiculo', texto: 'Mi vehículo', icono: 'truck', grupo: 'Mi trabajo', permiso: 'VER_ASIGNACIONES_PROPIAS', rol: 'CONDUCTOR' },
+    { ruta: '/mis-novedades', texto: 'Reportar novedad', icono: 'alert', grupo: 'Mi trabajo', permiso: 'VER_ASIGNACIONES_PROPIAS' },
+    { ruta: '/disponibilidad', texto: 'Disponibilidad', icono: 'calendar', grupo: 'Mi trabajo', permiso: 'VER_ASIGNACIONES_PROPIAS' },
+    { ruta: '/dashboard', texto: 'Panel', icono: 'chart', grupo: 'Operación', permiso: 'VER_RESUMEN' },
+    { ruta: '/cotizaciones', texto: 'Cotizaciones', icono: 'inbox', grupo: 'Operación', permiso: 'VER_COTIZACIONES' },
+    { ruta: '/reservas', texto: 'Reservas', icono: 'ticket', grupo: 'Operación', permiso: 'VER_RESERVAS' },
+    { ruta: '/salidas', texto: 'Salidas', icono: 'calendar', grupo: 'Operación', permiso: 'VER_RESUMEN' },
+    { ruta: '/operaciones', texto: 'Tráfico', icono: 'truck', grupo: 'Operación', permiso: 'VER_OPERACIONES' },
+    { ruta: '/novedades', texto: 'Novedades en ruta', icono: 'alert', grupo: 'Operación', permiso: 'VER_OPERACIONES' },
+    { ruta: '/paquetes', texto: 'Paquetes', icono: 'package', grupo: 'Catálogo', permiso: 'GESTIONAR_CATALOGO' },
+    { ruta: '/servicios-adicionales', texto: 'Adicionales', icono: 'tag', grupo: 'Catálogo', permiso: 'GESTIONAR_CATALOGO' },
+    { ruta: '/pagos', texto: 'Pagos', icono: 'card', grupo: 'Finanzas', permiso: 'VER_MONTOS' },
+    { ruta: '/clientes', texto: 'Clientes', icono: 'users', grupo: 'Directorio', permiso: 'VER_CLIENTES' },
+    { ruta: '/personal', texto: 'Personal', icono: 'id', grupo: 'Directorio', permiso: 'VER_LOGISTICA' },
+    { ruta: '/vehiculos', texto: 'Vehículos', icono: 'truck', grupo: 'Directorio', permiso: 'VER_LOGISTICA' },
+    { ruta: '/proveedores', texto: 'Proveedores', icono: 'map-pin', grupo: 'Directorio', permiso: 'VER_LOGISTICA' },
+    { ruta: '/usuarios', texto: 'Usuarios', icono: 'lock', grupo: 'Administración', permiso: 'GESTIONAR_USUARIOS' },
+    { ruta: '/resenas', texto: 'Reseñas', icono: 'sparkles', grupo: 'Administración', permiso: 'MODERAR_RESENAS' },
+    { ruta: '/auditoria', texto: 'Auditoría', icono: 'file-text', grupo: 'Administración', permiso: 'VER_AUDITORIA' }
   ];
   menu = computed(() => this.todo.filter(m => (!m.permiso || this.auth.puede(m.permiso)) && (!m.rol || m.rol === this.auth.rol())));
-  seccion = computed(() => this.todo.find(m => this.url().startsWith(m.ruta)) ?? this.todo[0]);
+  grupos = computed(() => {
+    const lista: { nombre: string; items: ReturnType<ShellComponent['menu']> }[] = [];
+    for (const item of this.menu()) {
+      const g = lista.find(x => x.nombre === item.grupo);
+      if (g) g.items.push(item); else lista.push({ nombre: item.grupo, items: [item] });
+    }
+    return lista;
+  });
+  seccion = computed(() => this.todo.find(m => this.url().startsWith(m.ruta)) ?? this.todo.find(m => m.ruta === '/dashboard')!);
 
   resultados = computed(() => {
     const q = this.consulta().trim().toLowerCase();
@@ -125,7 +133,11 @@ export class ShellComponent {
   rolTexto = computed(() => etiqueta(this.auth.rol()));
 
   pendientes = computed(() => this.store.reservas().filter(r => r.estadoReserva === 'PENDIENTE').length);
-  iniciales = computed(() => (this.auth.usuario()?.username ?? '?').slice(0, 2).toUpperCase());
+  iniciales = computed(() => {
+    const u = this.auth.usuario();
+    const partes = (u?.nombre || u?.username || '?').trim().split(/\s+/);
+    return ((partes[0]?.[0] ?? '') + (partes.length > 1 ? partes[1][0] : (partes[0]?.[1] ?? ''))).toUpperCase();
+  });
 
   constructor() {
     if (!this.auth.autenticado()) {

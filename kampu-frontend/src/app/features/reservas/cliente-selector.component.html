@@ -29,7 +29,7 @@
         @if (error()) {
           <div class="px-4 py-3 text-sm text-rose-600">{{ error() }}</div>
         } @else if (cargando() && resultados().length === 0) {
-          <div class="px-4 py-3 text-sm text-zinc-400">Buscando…</div>
+          <div class="px-4 py-3 text-sm text-zinc-500">Buscando…</div>
         } @else if (buscado() && resultados().length === 0) {
           <div class="px-4 py-4 text-sm text-zinc-500">No hay clientes que coincidan con «{{ texto().trim() }}».</div>
         }

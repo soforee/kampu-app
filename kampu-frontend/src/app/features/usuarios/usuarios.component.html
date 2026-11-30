@@ -7,7 +7,7 @@
   <app-buscador [(valor)]="texto" placeholder="Usuario, nombre o correo" />
   <div class="seg" role="tablist" aria-label="Filtrar por rol">
     @for (f of filtros; track f.valor) {
-      <button type="button" class="seg-btn" [class.on]="filtroRol() === f.valor" (click)="filtroRol.set(f.valor)">{{ f.texto }} <span class="ml-1 text-zinc-400">{{ contar(f.valor) }}</span></button>
+      <button type="button" class="seg-btn" [class.on]="filtroRol() === f.valor" (click)="filtroRol.set(f.valor)">{{ f.texto }} <span class="ml-1 text-zinc-500">{{ contar(f.valor) }}</span></button>
     }
   </div>
 </div>
@@ -29,7 +29,7 @@
             </td>
             <td data-label="Estado" class="td whitespace-nowrap">
               <app-badge [estado]="u.estado" />
-              @if (u.intentosFallidos > 0 && u.estado === 'ACTIVO') { <span class="ml-1 text-xs text-zinc-400" title="Intentos fallidos de inicio de sesión">{{ u.intentosFallidos }} fallido(s)</span> }
+              @if (u.intentosFallidos > 0 && u.estado === 'ACTIVO') { <span class="ml-1 text-xs text-zinc-500" title="Intentos fallidos de inicio de sesión">{{ u.intentosFallidos }} fallido(s)</span> }
             </td>
             <td data-label="Último acceso" class="td whitespace-nowrap text-zinc-600">{{ u.ultimoAcceso ? (u.ultimoAcceso | date:'dd/MM/yyyy HH:mm') : 'Nunca' }}</td>
             <td data-label="" class="td col-acciones whitespace-nowrap text-right">

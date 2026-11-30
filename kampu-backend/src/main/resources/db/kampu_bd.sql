@@ -6190,6 +6190,86 @@ UPDATE COTIZACIONES SET intentos_fallidos = 0, bloqueada_hasta = NULL
 COMMIT;
 
 -- ============================================================================
+-- 14.5 HISTORIAL DE DEMOSTRACION: viajes ya realizados en los ultimos 5 meses
+--      (para que el panel muestre ventas, cobros y pasajeros por mes).
+--      Solo datos internos: no crea resenas, que se publicarian en la web.
+-- ============================================================================
+DECLARE
+    TYPE t_viaje IS RECORD (meses NUMBER, dia NUMBER, paquete VARCHAR2(100), cliente VARCHAR2(20),
+                            pax NUMBER, guia VARCHAR2(20), metodo VARCHAR2(20));
+    TYPE t_viajes IS TABLE OF t_viaje;
+    v_viajes t_viajes := t_viajes();
+    v_salida NUMBER;
+    v_reserva NUMBER;
+    v_fecha DATE;
+    v_total NUMBER;
+    v_n NUMBER := 0;
+
+    PROCEDURE agregar (p_meses NUMBER, p_dia NUMBER, p_paquete VARCHAR2, p_cliente VARCHAR2, p_pax NUMBER,
+                       p_guia VARCHAR2, p_metodo VARCHAR2) IS
+        v t_viaje;
+    BEGIN
+        v.meses := p_meses; v.dia := p_dia; v.paquete := p_paquete; v.cliente := p_cliente;
+        v.pax := p_pax; v.guia := p_guia; v.metodo := p_metodo;
+        v_viajes.EXTEND;
+        v_viajes(v_viajes.COUNT) := v;
+    END agregar;
+BEGIN
+    PKG_SEGURIDAD_ROLES.iniciar_sesion('kadmin', 'ADMIN');
+
+    agregar(5,  6, 'Laguna Azul Full Day',      '76543210',    2, '46234789', 'YAPE');
+    agregar(5, 20, 'Tarapoto Clasico 3D/2N',    '41236587',    3, '45123678', 'TRANSFERENCIA');
+    agregar(4,  9, 'Ruta del Alto Mayo 4D/3N',  '72458136',    2, '46234789', 'PLIN');
+    agregar(4, 23, 'Laguna Azul Full Day',      '20604567891', 6, '45123678', 'TRANSFERENCIA');
+    agregar(3,  5, 'Tarapoto Clasico 3D/2N',    'C4F7K29L1',   2, '46234789', 'TARJETA');
+    agregar(3, 18, 'Ruta del Alto Mayo 4D/3N',  '76543210',    4, '45123678', 'YAPE');
+    agregar(3, 26, 'Laguna Azul Full Day',      '41236587',    3, '46234789', 'EFECTIVO');
+    agregar(2,  8, 'Tarapoto Clasico 3D/2N',    '20604567891', 5, '45123678', 'TRANSFERENCIA');
+    agregar(2, 21, 'Laguna Azul Full Day',      '72458136',    2, '46234789', 'PLIN');
+    agregar(1,  4, 'Ruta del Alto Mayo 4D/3N',  'C4F7K29L1',   2, '45123678', 'TARJETA');
+    agregar(1, 15, 'Tarapoto Clasico 3D/2N',    '76543210',    3, '46234789', 'YAPE');
+    agregar(1, 24, 'Laguna Azul Full Day',      '41236587',    4, '45123678', 'DEPOSITO');
+
+    FOR i IN 1 .. v_viajes.COUNT LOOP
+        v_fecha := ADD_MONTHS(TRUNC(SYSDATE, 'MM'), -v_viajes(i).meses) + v_viajes(i).dia - 1;
+        IF v_viajes(i).paquete = 'Ruta del Alto Mayo 4D/3N' THEN
+            v_fecha := TRUNC(v_fecha, 'IW');
+        END IF;
+
+        INSERT INTO SALIDAS_PROGRAMADAS (paquete_id, guia_id, fecha_inicio, cupos_maximos, estado, origen)
+        VALUES ((SELECT paquete_id FROM PAQUETES_TOUR WHERE nombre = v_viajes(i).paquete),
+                (SELECT personal_id FROM PERSONAL WHERE numero_documento = v_viajes(i).guia),
+                v_fecha, 12, 'GARANTIZADA', 'MANUAL')
+        RETURNING salida_id INTO v_salida;
+
+        INSERT INTO RESERVAS (cliente_id, salida_id, cantidad_pasajeros, canal, fecha_reserva)
+        VALUES ((SELECT cliente_id FROM CLIENTES WHERE numero_documento = v_viajes(i).cliente),
+                v_salida, v_viajes(i).pax, CASE MOD(i, 3) WHEN 0 THEN 'WHATSAPP' WHEN 1 THEN 'PRESENCIAL' ELSE 'TELEFONO' END,
+                CAST(v_fecha - 12 - MOD(i, 7) AS TIMESTAMP) + NUMTODSINTERVAL(10 + MOD(i, 6), 'HOUR'))
+        RETURNING reserva_id, monto_total INTO v_reserva, v_total;
+
+        FOR p IN 1 .. v_viajes(i).pax LOOP
+            v_n := v_n + 1;
+            INSERT INTO PASAJEROS_RESERVA (reserva_id, nombre_completo, tipo_documento, numero_documento,
+                                           nacionalidad, fecha_nacimiento)
+            VALUES (v_reserva, 'Pasajero de demostracion ' || v_n, 'DNI', TO_CHAR(70100000 + v_n), 'Peruana',
+                    DATE '1985-01-01' + v_n * 97);
+        END LOOP;
+
+        INSERT INTO PAGOS (reserva_id, monto, moneda, tipo_cambio, metodo_pago, codigo_transaccion, estado_transaccion, fecha_pago)
+        VALUES (v_reserva, v_total, 'PEN', 1, v_viajes(i).metodo, 'DEMO-' || LPAD(i, 4, '0'), 'APROBADO',
+                CAST(v_fecha - 5 AS TIMESTAMP) + NUMTODSINTERVAL(15, 'HOUR'));
+
+        UPDATE SALIDAS_PROGRAMADAS SET estado = 'COMPLETADA' WHERE salida_id = v_salida;
+    END LOOP;
+
+    PKG_SEGURIDAD_ROLES.cerrar_sesion;
+    DBMS_OUTPUT.PUT_LINE('[OK] Historial de demostracion: ' || v_viajes.COUNT || ' viajes realizados en los ultimos 5 meses');
+END;
+/
+COMMIT;
+
+-- ============================================================================
 -- 15. CONSULTAS DE VERIFICACION
 -- ============================================================================
 BEGIN

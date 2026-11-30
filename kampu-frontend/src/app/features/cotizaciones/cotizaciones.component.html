@@ -7,7 +7,7 @@
   <app-buscador [(valor)]="texto" placeholder="Código, paquete, nombre, correo o documento" />
   <div class="seg" role="tablist" aria-label="Filtrar por estado">
     @for (f of filtros; track f.valor) {
-      <button type="button" class="seg-btn" [class.on]="filtro() === f.valor" (click)="filtro.set(f.valor)">{{ f.texto }} <span class="ml-1 text-zinc-400">{{ contar(f.valor) }}</span></button>
+      <button type="button" class="seg-btn" [class.on]="filtro() === f.valor" (click)="filtro.set(f.valor)">{{ f.texto }} <span class="ml-1 text-zinc-500">{{ contar(f.valor) }}</span></button>
     }
   </div>
 </div>
@@ -26,7 +26,7 @@
             <td data-label="Paquete" class="td text-zinc-800">{{ c.paquete }}<div class="text-xs text-zinc-500">{{ c.fechaViaje | date:'EEE d MMM y' }} · {{ c.cantidad }} pax</div></td>
             <td data-label="Contacto" class="td text-zinc-700">
               @if (c.nombreContacto) { {{ c.nombreContacto }}<div class="text-xs text-zinc-500">{{ c.telefono }}</div> }
-              @else { <span class="text-zinc-400">Aún sin solicitud</span> }
+              @else { <span class="text-zinc-500">Aún sin solicitud</span> }
               <span class="chip mt-1">{{ c.origen === 'CLIENTE' ? 'Cliente con cuenta' : 'Visitante' }}</span>
             </td>
             <td data-label="Total" class="td text-right font-medium tabular-nums text-zinc-900">S/ {{ c.total | number:'1.2-2' }}</td>
@@ -83,7 +83,7 @@
         <h3 class="form-section-title">Historial</h3>
         <ol class="mt-2 space-y-1.5 text-sm">
           @for (h of c.historial; track $index) {
-            <li class="text-zinc-700"><span class="text-xs tabular-nums text-zinc-400">{{ h.fecha | date:'dd/MM HH:mm' }}</span> · {{ h.campo === 'VIAJE' ? 'Modificada: ' + h.anterior + ' → ' + h.nuevo : (h.anterior ? h.anterior + ' → ' : '') + h.nuevo }} <span class="text-xs text-zinc-500">· {{ h.actor }}</span></li>
+            <li class="text-zinc-700"><span class="text-xs tabular-nums text-zinc-500">{{ h.fecha | date:'dd/MM HH:mm' }}</span> · {{ h.campo === 'VIAJE' ? 'Modificada: ' + h.anterior + ' → ' + h.nuevo : (h.anterior ? h.anterior + ' → ' : '') + h.nuevo }} <span class="text-xs text-zinc-500">· {{ h.actor }}</span></li>
           }
         </ol>
       </div>
