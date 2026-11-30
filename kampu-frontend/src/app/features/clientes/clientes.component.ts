@@ -1,3 +1,6 @@
+import { Orden } from '../../core/utils/orden';
+import { descargarCsv } from '../../core/utils/csv';
+import { hoy } from '../../core/utils/date.util';
 import { AuthService } from '../../core/services/auth.service';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -63,10 +66,24 @@ export class ClientesComponent {
       .filter(c => !t || c.nombreCompleto.toLowerCase().includes(t) || c.numeroDocumento.includes(t))
       .map(c => ({ cliente: c, reservas: this.store.reservas().filter(r => r.clienteId === c.clienteId).length }));
   });
+  orden = new Orden<'nombre' | 'documento' | 'correo' | 'reservas'>();
+  ordenadas = computed(() => this.orden.aplicar(this.filas(), {
+    nombre: f => f.cliente.nombreCompleto, documento: f => f.cliente.numeroDocumento, correo: f => f.cliente.email, reservas: f => f.reservas
+  }));
+  ordenar(col: Parameters<typeof this.orden.alternar>[0]) { this.orden.alternar(col); this.pagina.set(0); }
+
+  exportar() {
+    descargarCsv(`clientes_${hoy()}`, [
+      { titulo: 'Nombre', valor: f => f.cliente.nombreCompleto }, { titulo: 'Tipo de documento', valor: f => f.cliente.tipoDocumento },
+      { titulo: 'Número de documento', valor: f => f.cliente.numeroDocumento }, { titulo: 'Correo', valor: f => f.cliente.email },
+      { titulo: 'Teléfono', valor: f => f.cliente.telefono }, { titulo: 'Nacionalidad', valor: f => f.cliente.nacionalidad },
+      { titulo: 'Cuenta web', valor: f => f.cliente.cuentaWeb ? 'Sí' : 'No' }, { titulo: 'Reservas', valor: f => f.reservas }
+    ], this.ordenadas());
+  }
 
   pagina = signal(0);
   visibles = computed(() => {
-    const filas = this.filas();
+    const filas = this.ordenadas();
     const pagina = Math.min(this.pagina(), Math.max(0, Math.ceil(filas.length / 10) - 1));
     return filas.slice(pagina * 10, pagina * 10 + 10);
   });

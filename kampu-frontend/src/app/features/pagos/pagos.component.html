@@ -3,6 +3,7 @@
     <div class="text-[13px] text-zinc-500">Aprobado (según filtros)</div>
     <div class="text-xl font-semibold tabular-nums text-zinc-900">{{ totalAprobado() | currency:'S/' }}</div>
   </div>
+  <button type="button" class="btn-light" (click)="exportar()" [disabled]="!filas().length"><app-icon name="download" size="w-4 h-4" /> Exportar CSV</button>
 </app-page-header>
 
 <div class="toolbar">
@@ -17,8 +18,8 @@
 <div class="card overflow-hidden">
   <div class="relative overflow-x-auto">
     <table class="tbl tbl-tarjetas">
-      <thead><tr><th class="th">Fecha</th><th class="th">Reserva</th><th class="th">Cliente</th><th class="th">Método</th><th class="th">N.º de operación</th>
-          <th class="th text-right">Monto</th><th class="th">Estado</th>@if (gestiona) { <th class="th col-acciones"></th> }</tr></thead>
+      <thead><tr><th class="th" [attr.aria-sort]="orden.aria('fecha')"><button type="button" class="th-orden" (click)="ordenar('fecha')">Fecha <span class="th-flecha" aria-hidden="true">{{ orden.flecha('fecha') }}</span></button></th><th class="th" [attr.aria-sort]="orden.aria('reserva')"><button type="button" class="th-orden" (click)="ordenar('reserva')">Reserva <span class="th-flecha" aria-hidden="true">{{ orden.flecha('reserva') }}</span></button></th><th class="th" [attr.aria-sort]="orden.aria('cliente')"><button type="button" class="th-orden" (click)="ordenar('cliente')">Cliente <span class="th-flecha" aria-hidden="true">{{ orden.flecha('cliente') }}</span></button></th><th class="th" [attr.aria-sort]="orden.aria('metodo')"><button type="button" class="th-orden" (click)="ordenar('metodo')">Método <span class="th-flecha" aria-hidden="true">{{ orden.flecha('metodo') }}</span></button></th><th class="th">N.º de operación</th>
+          <th class="th text-right" [attr.aria-sort]="orden.aria('monto')"><button type="button" class="th-orden justify-end w-full" (click)="ordenar('monto')">Monto <span class="th-flecha" aria-hidden="true">{{ orden.flecha('monto') }}</span></button></th><th class="th" [attr.aria-sort]="orden.aria('estado')"><button type="button" class="th-orden" (click)="ordenar('estado')">Estado <span class="th-flecha" aria-hidden="true">{{ orden.flecha('estado') }}</span></button></th>@if (gestiona) { <th class="th col-acciones"></th> }</tr></thead>
       <tbody>
         @for (f of visibles(); track f.pago.pagoId) {
           <tr>

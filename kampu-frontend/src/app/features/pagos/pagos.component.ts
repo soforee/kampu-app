@@ -1,3 +1,6 @@
+import { Orden } from '../../core/utils/orden';
+import { descargarCsv } from '../../core/utils/csv';
+import { hoy } from '../../core/utils/date.util';
 import { AuthService } from '../../core/services/auth.service';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
@@ -43,10 +46,27 @@ export class PagosComponent {
         || f.pago.codigoTransaccion.toLowerCase().includes(t))
       .sort((a, b) => b.pago.fechaPago.localeCompare(a.pago.fechaPago));
   });
+  orden = new Orden<'fecha' | 'reserva' | 'cliente' | 'metodo' | 'monto' | 'estado'>();
+  ordenadas = computed(() => this.orden.aplicar(this.filas(), {
+    fecha: f => f.pago.fechaPago, reserva: f => f.codigo, cliente: f => f.cliente, metodo: f => f.pago.metodoPago,
+    monto: f => f.pen, estado: f => f.pago.estadoTransaccion
+  }));
+  ordenar(col: Parameters<typeof this.orden.alternar>[0]) { this.orden.alternar(col); this.pagina.set(0); }
+
+  exportar() {
+    descargarCsv(`pagos_${hoy()}`, [
+      { titulo: 'Fecha', valor: f => f.pago.fechaPago.replace('T', ' ').slice(0, 16) }, { titulo: 'Reserva', valor: f => f.codigo },
+      { titulo: 'Cliente', valor: f => f.cliente }, { titulo: 'Método', valor: f => f.pago.metodoPago },
+      { titulo: 'N.º de operación', valor: f => f.pago.codigoTransaccion }, { titulo: 'Moneda', valor: f => f.pago.moneda },
+      { titulo: 'Monto', valor: f => f.pago.monto }, { titulo: 'Tipo de cambio', valor: f => f.pago.tipoCambio },
+      { titulo: 'Monto en soles', valor: f => f.pen }, { titulo: 'Estado', valor: f => f.pago.estadoTransaccion },
+      { titulo: 'Registrado por', valor: f => f.pago.registradoPor }
+    ], this.ordenadas());
+  }
 
   pagina = signal(0);
   visibles = computed(() => {
-    const filas = this.filas();
+    const filas = this.ordenadas();
     const pagina = Math.min(this.pagina(), Math.max(0, Math.ceil(filas.length / 10) - 1));
     return filas.slice(pagina * 10, pagina * 10 + 10);
   });

@@ -1,5 +1,6 @@
 <app-page-header titulo="Clientes">
   <p detalle class="page-sub">{{ filas().length }} registrado(s)</p>
+  <button type="button" class="btn-light" (click)="exportar()" [disabled]="!filas().length"><app-icon name="download" size="w-4 h-4" /> Exportar CSV</button>
   @if (gestiona) {
     <button type="button" class="btn-dark" (click)="nuevo()"><app-icon name="plus" size="w-4 h-4" /> Nuevo cliente</button>
   }
@@ -12,7 +13,7 @@
 <div class="card overflow-hidden">
   <div class="relative overflow-x-auto">
     <table class="tbl tbl-tarjetas">
-      <thead><tr><th class="th">Cliente</th><th class="th">Documento</th><th class="th">Correo</th><th class="th">Teléfono</th><th class="th text-center">Reservas</th>@if (gestiona) { <th class="th col-acciones"></th> }</tr></thead>
+      <thead><tr><th class="th" [attr.aria-sort]="orden.aria('nombre')"><button type="button" class="th-orden" (click)="ordenar('nombre')">Cliente <span class="th-flecha" aria-hidden="true">{{ orden.flecha('nombre') }}</span></button></th><th class="th" [attr.aria-sort]="orden.aria('documento')"><button type="button" class="th-orden" (click)="ordenar('documento')">Documento <span class="th-flecha" aria-hidden="true">{{ orden.flecha('documento') }}</span></button></th><th class="th" [attr.aria-sort]="orden.aria('correo')"><button type="button" class="th-orden" (click)="ordenar('correo')">Correo <span class="th-flecha" aria-hidden="true">{{ orden.flecha('correo') }}</span></button></th><th class="th">Teléfono</th><th class="th text-center" [attr.aria-sort]="orden.aria('reservas')"><button type="button" class="th-orden justify-center w-full" (click)="ordenar('reservas')">Reservas <span class="th-flecha" aria-hidden="true">{{ orden.flecha('reservas') }}</span></button></th>@if (gestiona) { <th class="th col-acciones"></th> }</tr></thead>
       <tbody>
         @for (f of visibles(); track f.cliente.clienteId) {
           <tr [class.fila-nueva]="store.resaltado() === 'cliente-' + f.cliente.clienteId">

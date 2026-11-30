@@ -48,6 +48,8 @@ export const routes: Routes = [
       { path: 'vehiculos', loadComponent: () => import('./features/recursos/recursos.component').then(m => m.RecursosComponent), data: { ...permiso('VER_LOGISTICA'), seccion: 'vehiculos' } },
       { path: 'proveedores', loadComponent: () => import('./features/recursos/recursos.component').then(m => m.RecursosComponent), data: { ...permiso('VER_LOGISTICA'), seccion: 'proveedores' } },
       { path: 'usuarios', loadComponent: () => import('./features/usuarios/usuarios.component').then(m => m.UsuariosComponent), data: permiso('GESTIONAR_USUARIOS') },
+      { path: 'mi-perfil', loadComponent: () => import('./features/perfil/perfil.component').then(m => m.PerfilComponent) },
+      { path: 'reportes', loadComponent: () => import('./features/reportes/reportes.component').then(m => m.ReportesComponent), data: permiso('VER_MONTOS') },
       { path: 'resenas', loadComponent: () => import('./features/resenas/resenas.component').then(m => m.ResenasComponent), data: permiso('MODERAR_RESENAS') },
       { path: 'auditoria', loadComponent: () => import('./features/auditoria/auditoria.component').then(m => m.AuditoriaComponent), data: permiso('VER_AUDITORIA') }
     ]
