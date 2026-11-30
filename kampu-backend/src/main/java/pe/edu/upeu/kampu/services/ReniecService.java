@@ -112,7 +112,7 @@ public class ReniecService {
     }
 
     private static String titulo(String texto) {
-        return Arrays.stream(texto.trim().toLowerCase(new Locale("es", "PE")).split("\\s+"))
+        return Arrays.stream(texto.trim().toLowerCase(Locale.of("es", "PE")).split("\\s+"))
                 .filter(s -> !s.isEmpty())
                 .map(s -> Character.toUpperCase(s.charAt(0)) + s.substring(1))
                 .collect(Collectors.joining(" "));
