@@ -115,6 +115,41 @@
       }
 
       <div class="form-section">
+        <div class="form-section-title">Ruta <span class="opt">Traslados fijos de cada día · plantilla para Tráfico</span></div>
+        @for (t of ruta(); track $index; let i = $index) {
+          <div class="rounded-lg border border-zinc-200 p-3">
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div><label class="label req">Día</label><input type="number" min="1" [max]="form.dias" class="field" [(ngModel)]="t.diaNumero" (beforeinput)="filtrar($event, 'entero')" (paste)="pegar($event, 'entero')" (wheel)="rueda($event)" inputmode="numeric"></div>
+              <div><label class="label req">Hora</label><input type="time" class="field" [(ngModel)]="t.horaSalida"></div>
+              <div class="col-span-2 sm:col-span-1"><label class="label req">Duración (min)</label>
+                <div class="flex gap-1.5">
+                  <input type="number" min="1" max="1440" class="field" [(ngModel)]="t.duracionMin" (beforeinput)="filtrar($event, 'entero')" (paste)="pegar($event, 'entero')" (wheel)="rueda($event)" inputmode="numeric">
+                  <button type="button" class="icon-btn shrink-0" data-tip="Estimar con el mapa" aria-label="Estimar duración" [disabled]="estimando() === i" (click)="estimarTramo(i)"><app-icon name="clock" size="w-4 h-4" /></button>
+                </div>
+              </div>
+            </div>
+            <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div><label class="label req">Origen</label>
+                <select class="field" [(ngModel)]="t.origenId"><option [ngValue]="null">Elige…</option>@for (l of store.lugares(); track l.lugarId) { <option [ngValue]="l.lugarId">{{ l.nombre }}</option> }</select>
+              </div>
+              <div><label class="label req">Destino</label>
+                <select class="field" [(ngModel)]="t.destinoId"><option [ngValue]="null">Elige…</option>@for (l of store.lugares(); track l.lugarId) { <option [ngValue]="l.lugarId">{{ l.nombre }}</option> }</select>
+              </div>
+            </div>
+            <div class="mt-3 flex items-end gap-3">
+              <div class="flex-1"><label class="label">Nota <span class="opt">Opcional</span></label><input class="field" maxlength="150" [(ngModel)]="t.descripcion" placeholder="Ej. Recojo en el aeropuerto"></div>
+              <button type="button" class="icon-btn-danger mb-1" data-tip="Quitar tramo" aria-label="Quitar tramo" (click)="quitarTramo(i)"><app-icon name="trash" size="w-4 h-4" /></button>
+            </div>
+            @if (rutaTocada() && errorTramo(t); as e) { <p class="field-error">{{ e }}</p> }
+          </div>
+        } @empty { <p class="hint">Sin tramos: Tráfico programará los traslados a mano.</p> }
+        <div class="flex items-center justify-between gap-3">
+          <p class="hint">Al garantizarse una salida, cada tramo se vuelve un traslado "por asignar" con sus pasajeros.</p>
+          <button type="button" class="btn-light btn-sm shrink-0" (click)="agregarTramo(); rutaTocada.set(false)"><app-icon name="plus" size="w-3.5 h-3.5" /> Agregar tramo</button>
+        </div>
+      </div>
+
+      <div class="form-section">
         <div class="form-section-title">Imagen <span class="opt">Opcional</span></div>
         <input #archivo type="file" accept="image/png,image/jpeg,image/webp" class="hidden" (change)="elegir($event)">
         @if (vistaPrevia; as src) {

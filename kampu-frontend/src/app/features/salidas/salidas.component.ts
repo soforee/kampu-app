@@ -51,10 +51,29 @@ export class SalidasComponent {
   });
 
   private vacio(): SalidaForm {
-    return { paqueteId: 0, fechaInicio: hoy(), cuposMaximos: 10, guiaId: null, estado: 'PROGRAMADA' };
+    return { paqueteId: 0, fechaInicio: addDays(hoy(), 1), cuposMaximos: 10, guiaId: null, estado: 'PROGRAMADA' };
   }
 
   private fechaOriginal = '';
+  ajustar = signal(false);
+  tramosPaquete = signal<number | null>(null);
+
+  get paqueteSel() { return this.store.getPaquete(this.form.paqueteId); }
+
+  get noOpera(): boolean {
+    const p = this.paqueteSel;
+    if (!p || !this.form.fechaInicio) return false;
+    const d = new Date(this.form.fechaInicio + 'T12:00:00').getDay();
+    return p.diasOperacion.charAt((d + 6) % 7) !== '1';
+  }
+
+  elegirPaquete() {
+    const p = this.paqueteSel;
+    this.tramosPaquete.set(null);
+    if (!p) return;
+    if (!this.editId) this.form.cuposMaximos = p.cupoPorDefecto;
+    this.store.tramos(p.paqueteId).subscribe({ next: t => { if (this.form.paqueteId === p.paqueteId) this.tramosPaquete.set(t.length); } });
+  }
 
   get fechaFin(): string {
     const p = this.store.getPaquete(this.form.paqueteId);
@@ -104,6 +123,8 @@ export class SalidasComponent {
     this.form = this.vacio();
     this.estadoOriginal = 'PROGRAMADA';
     this.fechaOriginal = '';
+    this.ajustar.set(false);
+    this.tramosPaquete.set(null);
     this.v.reiniciar();
     this.abierto.set(true);
   }
@@ -119,6 +140,7 @@ export class SalidasComponent {
       paqueteId: sal.paqueteId, fechaInicio: sal.fechaInicio, cuposMaximos: sal.cuposMaximos,
       guiaId: sal.guiaId ?? null, estado: sal.estado
     };
+    this.ajustar.set(true);
     this.v.reiniciar();
     this.abierto.set(true);
   }
@@ -134,7 +156,7 @@ export class SalidasComponent {
         this.store.ocupado.set(false);
         this.store.cargarSalidas();
         this.abierto.set(false);
-        this.alerts.toast(editando ? 'Salida actualizada' : 'Salida creada');
+        this.alerts.toast(editando ? 'Salida actualizada' : 'Salida programada');
       },
       error: (err) => {
         this.store.ocupado.set(false);

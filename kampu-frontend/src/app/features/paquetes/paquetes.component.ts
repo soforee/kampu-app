@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { TourStore } from '../../core/services/tour-store.service';
 import { AlertService } from '../../core/services/alert.service';
 import { ImagenService } from '../../core/services/imagen.service';
-import { ActividadItinerario, PaqueteForm } from '../../core/models';
+import { ActividadItinerario, PaqueteForm, TramoRuta } from '../../core/models';
 import { DIAS_SEMANA } from '../../core/utils/etiquetas';
 import { hoy } from '../../core/utils/date.util';
 import { BadgeComponent } from '../../shared/badge.component';
@@ -52,6 +52,56 @@ export class PaquetesComponent {
 
   itinerario = signal<ActividadItinerario[]>([]);
   actividad = { diaNumero: 1, titulo: '', horaInicio: '', lugarId: null as number | null };
+
+  ruta = signal<TramoRuta[]>([]);
+  private rutaInicial = '[]';
+  estimando = signal<number | null>(null);
+  rutaTocada = signal(false);
+
+  private cargarRuta(id: number) {
+    this.store.tramos(id).subscribe({
+      next: t => {
+        const lista = t.map(x => ({ tramoId: x.tramoId, diaNumero: x.diaNumero, horaSalida: x.horaSalida, origenId: x.origenId,
+          destinoId: x.destinoId, duracionMin: x.duracionMin, descripcion: x.descripcion ?? '' }));
+        this.ruta.set(lista);
+        this.rutaInicial = JSON.stringify(lista);
+      }
+    });
+  }
+
+  agregarTramo() {
+    const lista = this.ruta();
+    const ultimo = lista[lista.length - 1];
+    this.ruta.set([...lista, { tramoId: null, diaNumero: ultimo?.diaNumero ?? 1, horaSalida: '', origenId: ultimo?.destinoId ?? null,
+      destinoId: null, duracionMin: null, descripcion: '' }]);
+  }
+
+  quitarTramo(i: number) { this.ruta.set(this.ruta().filter((_, j) => j !== i)); }
+
+  estimarTramo(i: number) {
+    const t = this.ruta()[i];
+    if (!t.origenId || !t.destinoId || t.origenId === t.destinoId) { this.alerts.toast('Elige origen y destino distintos', 'error'); return; }
+    this.estimando.set(i);
+    this.store.estimarDuracion(t.origenId, t.destinoId).subscribe({
+      next: e => {
+        this.estimando.set(null);
+        if (e.minutos) { t.duracionMin = e.minutos; this.ruta.set([...this.ruta()]); }
+        else this.alerts.toast(e.detalle || 'No se pudo estimar: escribe los minutos', 'error');
+      },
+      error: err => { this.estimando.set(null); this.alerts.error(this.store.error(err)); }
+    });
+  }
+
+  errorTramo(t: TramoRuta): string | null {
+    if (!Number.isInteger(t.diaNumero) || t.diaNumero < 1 || t.diaNumero > (this.form.dias || 1)) return `El día debe estar entre 1 y ${this.form.dias || 1}.`;
+    if (!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(t.horaSalida ?? '')) return 'Indica la hora de salida.';
+    if (!t.origenId || !t.destinoId) return 'Elige el origen y el destino.';
+    if (t.origenId === t.destinoId) return 'El origen y el destino deben ser distintos.';
+    if (!Number.isInteger(t.duracionMin) || t.duracionMin! < 1 || t.duracionMin! > 1440) return 'La duración va de 1 a 1440 minutos.';
+    return null;
+  }
+
+  rutaValida() { return this.ruta().every(t => !this.errorTramo(t)); }
 
   private vacio(): PaqueteForm {
     return { nombre: '', descripcion: '', precioBase: null, dias: 1, noches: 0, imagen: '', estado: 'ACTIVO',
@@ -137,6 +187,9 @@ export class PaquetesComponent {
     this.editId = null;
     this.form = this.vacio();
     this.itinerario.set([]);
+    this.ruta.set([]);
+    this.rutaInicial = '[]';
+    this.rutaTocada.set(false);
     this.reiniciarImagen();
     this.v.reiniciar();
     this.abierto.set(true);
@@ -159,6 +212,10 @@ export class PaquetesComponent {
     };
     this.itinerario.set([]);
     this.cargarItinerario(p.paqueteId);
+    this.ruta.set([]);
+    this.rutaInicial = '[]';
+    this.rutaTocada.set(false);
+    this.cargarRuta(p.paqueteId);
     this.reiniciarImagen();
     this.v.reiniciar();
     this.abierto.set(true);
@@ -176,6 +233,7 @@ export class PaquetesComponent {
   guardar() {
     if (this.store.ocupado()) return;
     if (!this.v.valido()) { this.alerts.toast('Revisa los campos marcados en rojo', 'error'); return; }
+    if (!this.rutaValida()) { this.rutaTocada.set(true); this.alerts.toast('Revisa los tramos de la ruta', 'error'); return; }
     this.store.ocupado.set(true);
     if (this.fotoSeleccionada) {
       this.imagenes.subir(this.fotoSeleccionada).subscribe({
@@ -198,11 +256,20 @@ export class PaquetesComponent {
     const editando = this.editId !== null;
     this.store.guardarPaquete(datos, this.editId).subscribe({
       next: (p) => {
-        this.store.resaltar('paquete-' + p.paqueteId);
-        this.store.ocupado.set(false);
-        this.store.cargarPaquetes();
-        this.abierto.set(false);
-        this.alerts.toast(editando ? 'Paquete actualizado' : 'Paquete creado');
+        const listo = () => {
+          this.store.resaltar('paquete-' + p.paqueteId);
+          this.store.ocupado.set(false);
+          this.store.cargarPaquetes();
+          this.abierto.set(false);
+          this.alerts.toast(editando ? 'Paquete actualizado' : 'Paquete creado');
+        };
+        const tramos = this.ruta().map(t => ({ ...t, descripcion: (t.descripcion ?? '').trim() }));
+        if (JSON.stringify(this.ruta()) === this.rutaInicial) { listo(); return; }
+        this.editId = p.paqueteId;
+        this.store.guardarTramos(p.paqueteId, tramos).subscribe({
+          next: () => listo(),
+          error: (err) => { this.cargarRuta(p.paqueteId); this.fallo(err); }
+        });
       },
       error: (err) => this.fallo(err)
     });

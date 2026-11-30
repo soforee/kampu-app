@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal, WritableSignal } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
-  ActividadItinerario, CalendarioDia, Cargo, Cliente, ClienteForm, FormaReembolso, MetodoPago, PuntoRecojo, SolicitudAnulacion, ContactoReserva, EstadoOperacion, EstadoOperacionInfo, EstadoTransaccion, EstimacionDuracion,
+  ActividadItinerario, TramoRuta, CalendarioDia, Cargo, Cliente, ClienteForm, FormaReembolso, MetodoPago, PuntoRecojo, SolicitudAnulacion, ContactoReserva, EstadoOperacion, EstadoOperacionInfo, EstadoTransaccion, EstimacionDuracion,
   Habitacion, HabitacionForm, HistorialOperacion, Lugar, LugarForm, LugarSugerido, Manifiesto, Moneda, Operacion, OperacionForm, PaqueteForm, PaqueteTour, Pago, PasajeroDraft,
   PasajeroReserva, Permiso, Personal, PersonalForm, Proveedor, ProveedorForm, RecursoCandidato, Reserva, ResumenPaquete, Rol,
   SalidaForm, SalidaProgramada, Sesion, Vehiculo, VehiculoForm
@@ -252,6 +252,15 @@ export class TourStore {
   guardarActividad(paqueteId: number, d: unknown, id: number | null): Observable<ActividadItinerario> {
     return id ? this.http.put<ActividadItinerario>(`${API}/paquetes/${paqueteId}/itinerario/${id}`, d)
       : this.http.post<ActividadItinerario>(`${API}/paquetes/${paqueteId}/itinerario`, d);
+  }
+  tramos(paqueteId: number): Observable<TramoRuta[]> {
+    return this.http.get<TramoRuta[]>(`${API}/paquetes/${paqueteId}/tramos`);
+  }
+  guardarTramos(paqueteId: number, tramos: TramoRuta[]): Observable<TramoRuta[]> {
+    return this.http.put<TramoRuta[]>(`${API}/paquetes/${paqueteId}/tramos`, tramos);
+  }
+  generarTraslados(salidaId: number): Observable<{ creados: number }> {
+    return this.http.post<{ creados: number }>(`${API}/operaciones/generar/${salidaId}`, {});
   }
   eliminarActividad(paqueteId: number, id: number) {
     return this.http.delete<void>(`${API}/paquetes/${paqueteId}/itinerario/${id}`);

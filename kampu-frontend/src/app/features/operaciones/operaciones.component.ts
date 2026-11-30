@@ -1,6 +1,6 @@
 import { AuthService } from '../../core/services/auth.service';
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable, of, switchMap } from 'rxjs';
@@ -31,6 +31,8 @@ interface GrupoTraslados {
   primera?: Operacion;
   proxima?: Operacion;
   pax: number;
+  progreso: { total: number; asignados: number; enCurso: number; completados: number };
+  pendientesRuta: number;
 }
 
 import { PageHeaderComponent } from '../../shared/page-header.component';
@@ -89,12 +91,39 @@ export class OperacionesComponent {
 
   historial = signal<HistorialOperacion[]>([]);
 
+  rutas = signal<Map<number, number[]>>(new Map());
+  generando = signal<number | null>(null);
+  private cargarRutas() {
+    for (const p of this.store.paquetes()) {
+      if (this.rutas().has(p.paqueteId)) continue;
+      this.store.tramos(p.paqueteId).subscribe({
+        next: t => { const m = new Map(this.rutas()); m.set(p.paqueteId, t.map(x => x.tramoId!)); this.rutas.set(m); }
+      });
+    }
+  }
+
+  generar(g: GrupoTraslados) {
+    if (!g.salidaId || this.store.ocupado()) return;
+    const id = g.salidaId;
+    this.generando.set(id);
+    this.store.generarTraslados(id).subscribe({
+      next: r => {
+        this.generando.set(null);
+        this.store.cargarOperaciones();
+        this.abrirGrupo(id);
+        this.alerts.toast(`${r.creados} traslado(s) generados desde la ruta`);
+      },
+      error: err => { this.generando.set(null); this.alerts.error(this.store.error(err), 'No se generaron los traslados'); }
+    });
+  }
+
   constructor() {
     const salida = Number(inject(ActivatedRoute).snapshot.queryParamMap.get('salida'));
     if (salida) { this.filtroSalida.set(salida); this.abrirGrupo(salida); }
     this.store.cargar();
     this.store.cargarOperaciones();
     this.store.cargarSalidas();
+    effect(() => { if (this.store.paquetes().length) untracked(() => this.cargarRutas()); });
   }
 
   private cumple(o: Operacion) {
@@ -130,11 +159,20 @@ export class OperacionesComponent {
       const salida = salidaId ? this.store.getSalida(salidaId) : undefined;
       const activos = todos.filter(o => o.estadoActual !== 'CANCELADO');
       const abiertos = todos.filter(o => !CERRADO.includes(o.estadoActual));
+      const ruta = salida ? this.rutas().get(salida.paqueteId) ?? [] : [];
+      const cubiertos = new Set(activos.map(o => o.tramoId).filter(t => t !== null));
       grupos.push({
         clave, salidaId, salida, paquete: this.store.getPaquete(salida?.paqueteId), todos, visibles,
         primera: activos[0] ?? todos[0],
         proxima: abiertos.find(o => o.horaProgramadaSalida.slice(0, 16) >= ahora) ?? abiertos[0] ?? todos[todos.length - 1],
-        pax: salida ? salida.cuposMaximos - salida.cuposDisponibles : todos.reduce((n, o) => n + o.paxProgramados, 0)
+        pax: salida ? salida.cuposMaximos - salida.cuposDisponibles : todos.reduce((n, o) => n + o.paxProgramados, 0),
+        progreso: {
+          total: activos.length,
+          asignados: activos.filter(o => o.estadoActual !== 'PROGRAMADO').length,
+          enCurso: activos.filter(o => o.estadoActual === 'EMBARQUE' || o.estadoActual === 'EN_RUTA').length,
+          completados: activos.filter(o => o.estadoActual === 'FINALIZADO').length
+        },
+        pendientesRuta: ruta.filter(t => !cubiertos.has(t)).length
       });
     }
     const inicio = (g: GrupoTraslados) => g.todos[0]?.horaProgramadaSalida ?? (g.salida?.fechaInicio ?? '') + 'T99';
@@ -152,6 +190,10 @@ export class OperacionesComponent {
     s.add(salidaId ? 's' + salidaId : 'sueltos');
     this.abiertos.set(s);
   }
+  puedeGenerar(g: GrupoTraslados) {
+    return this.puedeAnadir(g) && !!g.salida && g.pendientesRuta > 0 && g.pax > 0;
+  }
+  ancho(n: number, total: number) { return total ? (n * 100 / total) + '%' : '0%'; }
   puedeAnadir(g: GrupoTraslados) {
     return this.gestiona && (!g.salida || g.salida.estado === 'PROGRAMADA' || g.salida.estado === 'GARANTIZADA');
   }

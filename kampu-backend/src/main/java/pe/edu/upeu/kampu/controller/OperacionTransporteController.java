@@ -14,9 +14,18 @@ import java.util.List;
 @RequestMapping("/api/v1/operaciones")
 public class OperacionTransporteController {
     private final IOperacionTransporteService operacionService;
+    private final pe.edu.upeu.kampu.services.CatalogoService catalogo;
 
-    public OperacionTransporteController(IOperacionTransporteService operacionService) {
+    public OperacionTransporteController(IOperacionTransporteService operacionService,
+                                         pe.edu.upeu.kampu.services.CatalogoService catalogo) {
         this.operacionService = operacionService;
+        this.catalogo = catalogo;
+    }
+
+    @PreAuthorize("hasAuthority('GESTIONAR_OPERACIONES')")
+    @PostMapping("/generar/{salidaId}")
+    public ResponseEntity<GeneracionTrasladosDTO> generar(@PathVariable Long salidaId) {
+        return new ResponseEntity<>(catalogo.generarTraslados(salidaId), HttpStatus.CREATED);
     }
 
     @PreAuthorize("hasAuthority('VER_OPERACIONES')")

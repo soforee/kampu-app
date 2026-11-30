@@ -19,6 +19,9 @@ public class OperacionTransporte {
     @Column(name = "salida_id")
     private Long salidaId;
 
+    @Column(name = "tramo_id", insertable = false, updatable = false)
+    private Long tramoId;
+
     @Column(name = "origen_id")
     private Long origenId;
 
@@ -63,6 +66,10 @@ public class OperacionTransporte {
 
     public void setCodigoOperacion(String codigoOperacion) {
         this.codigoOperacion = codigoOperacion;
+    }
+
+    public Long getTramoId() {
+        return tramoId;
     }
 
     public Long getSalidaId() {

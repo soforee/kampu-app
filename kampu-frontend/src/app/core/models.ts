@@ -198,6 +198,20 @@ export interface Operacion {
   horaRealLlegada: string | null;
   minRetrasoSalida: number | null;
   minRetrasoLlegada: number | null;
+  tramoId: number | null;
+}
+
+export interface TramoRuta {
+  tramoId: number | null;
+  diaNumero: number;
+  orden?: number;
+  horaSalida: string;
+  origenId: number | null;
+  origen?: string;
+  destinoId: number | null;
+  destino?: string;
+  duracionMin: number | null;
+  descripcion: string;
 }
 
 export interface EstadoOperacionInfo {

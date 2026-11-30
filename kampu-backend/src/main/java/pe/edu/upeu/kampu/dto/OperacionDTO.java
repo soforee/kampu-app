@@ -27,6 +27,7 @@ public record OperacionDTO(
         LocalDateTime horaRealSalida,
         LocalDateTime horaRealLlegada,
         Integer minRetrasoSalida,
-        Integer minRetrasoLlegada
+        Integer minRetrasoLlegada,
+        Long tramoId
 ) {
 }

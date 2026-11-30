@@ -119,6 +119,77 @@ public class CatalogoService {
         itinerarioRepository.delete(i);
     }
 
+    @Transactional(readOnly = true)
+    public List<TramoDTO> tramos(Long paqueteId) {
+        existe(paqueteId);
+        return jdbc.query("""
+
+                SELECT t.tramo_id, t.dia_numero, t.orden, t.hora_salida, t.origen_id, lo.nombre AS origen,
+                       t.destino_id, ld.nombre AS destino, t.duracion_min, t.descripcion
+                  FROM PAQUETE_TRAMOS t
+                  JOIN LUGARES lo ON lo.lugar_id = t.origen_id
+                  JOIN LUGARES ld ON ld.lugar_id = t.destino_id
+                 WHERE t.paquete_id = ?
+                 ORDER BY t.dia_numero, t.hora_salida, t.orden """
+,
+                (rs, n) -> new TramoDTO(rs.getLong("tramo_id"), rs.getInt("dia_numero"), rs.getInt("orden"),
+                        rs.getString("hora_salida"), rs.getLong("origen_id"), rs.getString("origen"),
+                        rs.getLong("destino_id"), rs.getString("destino"), rs.getInt("duracion_min"),
+                        rs.getString("descripcion") == null ? "" : rs.getString("descripcion")), paqueteId);
+    }
+
+    @Transactional
+    public List<TramoDTO> guardarTramos(Long paqueteId, List<TramoRequestDTO> lista) {
+        existe(paqueteId);
+        List<TramoRequestDTO> ordenados = lista.stream()
+                .sorted(java.util.Comparator.comparing(TramoRequestDTO::diaNumero).thenComparing(TramoRequestDTO::horaSalida))
+                .toList();
+        java.util.Set<Long> actuales = new java.util.HashSet<>(jdbc.queryForList(
+                "SELECT tramo_id FROM PAQUETE_TRAMOS WHERE paquete_id = ?", Long.class, paqueteId));
+        java.util.Set<Long> conservados = new java.util.HashSet<>();
+        for (TramoRequestDTO t : ordenados) {
+            if (t.origenId().equals(t.destinoId())) throw new BusinessException("El origen y el destino de un tramo deben ser distintos.");
+            if (!lugarRepository.existsById(t.origenId()) || !lugarRepository.existsById(t.destinoId()))
+                throw new BusinessException("Uno de los lugares de la ruta no existe.");
+            if (t.tramoId() != null) {
+                if (!actuales.contains(t.tramoId())) throw new ResourceNotFoundException("Tramo no encontrado con Id: " + t.tramoId());
+                conservados.add(t.tramoId());
+            }
+        }
+        for (Long id : actuales) {
+            if (!conservados.contains(id)) jdbc.update("DELETE FROM PAQUETE_TRAMOS WHERE tramo_id = ?", id);
+        }
+        jdbc.update("UPDATE PAQUETE_TRAMOS SET orden = orden + 50 WHERE paquete_id = ?", paqueteId);
+        Map<Integer, Integer> porDia = new java.util.HashMap<>();
+        for (TramoRequestDTO t : ordenados) {
+            int orden = porDia.merge(t.diaNumero(), 1, Integer::sum);
+            String descripcion = t.descripcion() == null || t.descripcion().isBlank() ? null : t.descripcion().trim();
+            if (t.tramoId() == null) {
+                jdbc.update("INSERT INTO PAQUETE_TRAMOS (paquete_id, dia_numero, orden, origen_id, destino_id, hora_salida, "
+                                + "duracion_min, descripcion) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                        paqueteId, t.diaNumero(), orden, t.origenId(), t.destinoId(), t.horaSalida(), t.duracionMin(), descripcion);
+            } else {
+                jdbc.update("UPDATE PAQUETE_TRAMOS SET dia_numero = ?, orden = ?, origen_id = ?, destino_id = ?, hora_salida = ?, "
+                                + "duracion_min = ?, descripcion = ? WHERE tramo_id = ?",
+                        t.diaNumero(), orden, t.origenId(), t.destinoId(), t.horaSalida(), t.duracionMin(), descripcion, t.tramoId());
+            }
+        }
+        return tramos(paqueteId);
+    }
+
+    @Transactional
+    public GeneracionTrasladosDTO generarTraslados(Long salidaId) {
+        Integer creados = jdbc.execute((java.sql.Connection con) -> {
+            try (CallableStatement cs = con.prepareCall("BEGIN PKG_RUTAS.generar_traslados(?, ?, 1); END;")) {
+                cs.setLong(1, salidaId);
+                cs.registerOutParameter(2, Types.INTEGER);
+                cs.execute();
+                return cs.getInt(2);
+            }
+        });
+        return new GeneracionTrasladosDTO(creados == null ? 0 : creados);
+    }
+
     private void existe(Long paqueteId) {
         if (!paqueteRepository.existsById(paqueteId)) throw new ResourceNotFoundException("Paquete no encontrado con Id: " + paqueteId);
     }
