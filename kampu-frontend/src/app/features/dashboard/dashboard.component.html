@@ -1,4 +1,4 @@
-<app-page-header [titulo]="saludo() + ', ' + (auth.usuario()?.username ?? '')">
+<app-page-header [titulo]="saludo() + ', ' + auth.primerNombre()">
   <p detalle class="page-sub capitalize-first">{{ hoy | date:"EEEE d 'de' MMMM" }} · esto es lo que pasa hoy en la agencia.</p>
   @if (nuevaReserva()) {
     <a routerLink="/reservas/nueva" class="btn-dark"><app-icon name="plus" size="w-4 h-4" /> Nueva reserva</a>
@@ -31,16 +31,24 @@
           </span>
         }
       </div>
+      @if (graficoVacio()) {
+        <div class="mt-6 flex h-40 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-zinc-200 bg-zinc-50/60 text-center" data-testid="grafico-vacio">
+          <app-icon name="chart" size="w-6 h-6" />
+          <p class="text-sm font-medium text-zinc-800">{{ comercial() ? 'Aún no hay ventas registradas' : 'Aún no hay pasajeros en los últimos 6 meses' }}</p>
+          <p class="text-xs text-zinc-600">{{ comercial() ? 'Las reservas que registres aparecerán aquí, mes a mes.' : 'Cuando las salidas tengan pasajeros, los verás aquí.' }}</p>
+        </div>
+      } @else {
       <div class="mt-6 flex h-52 items-end gap-3 sm:gap-4" role="img" [attr.aria-label]="(comercial() ? 'Vendido' : 'Pasajeros') + ' por mes'">
         @for (m of grafico(); track m.clave) {
           <div class="group flex h-full flex-1 flex-col items-center justify-end gap-2">
             <span class="text-xs font-medium tabular-nums" [class]="m.actual ? 'text-brand-700' : 'text-zinc-500 opacity-0 transition-opacity group-hover:opacity-100'">{{ formatoGrafico(m.valor) }}</span>
             <div class="w-full rounded-xl transition-colors" [style.height.%]="m.alto"
                  [class]="m.actual ? 'bg-brand-600' : 'bg-brand-100 group-hover:bg-brand-200'" [title]="(m.fecha | date:'MMMM yyyy') + ': ' + formatoGrafico(m.valor)"></div>
-            <span class="text-xs capitalize" [class]="m.actual ? 'font-medium text-zinc-900' : 'text-zinc-500'">{{ m.fecha | date:'MMM' }}</span>
+            <span class="text-xs capitalize" [class]="m.actual ? 'font-medium text-zinc-900' : 'text-zinc-600'">{{ m.fecha | date:'MMM' }}</span>
           </div>
         }
       </div>
+      }
     </section>
   </div>
 
@@ -67,7 +75,7 @@
         <div>
           <div class="flex items-baseline justify-between gap-3 text-sm">
             <span class="text-zinc-700">{{ b.texto }}</span>
-            <span class="whitespace-nowrap tabular-nums"><span class="font-semibold text-zinc-900">{{ b.valor }}</span><span class="text-zinc-400">/{{ b.total }}</span></span>
+            <span class="whitespace-nowrap tabular-nums"><span class="font-semibold text-zinc-900">{{ b.valor }}</span><span class="text-zinc-500">/{{ b.total }}</span></span>
           </div>
           <div class="progress mt-2"><div [style.width.%]="b.pct"></div></div>
         </div>
@@ -159,7 +167,7 @@
           <div class="flex items-center justify-between gap-4">
             <div class="flex min-w-0 items-center gap-3.5">
               <div class="hidden w-11 shrink-0 text-center sm:block">
-                <div class="text-[11px] uppercase text-zinc-400">{{ r.fechaInicio | date:'MMM' }}</div>
+                <div class="text-[11px] uppercase text-zinc-500">{{ r.fechaInicio | date:'MMM' }}</div>
                 <div class="text-lg font-semibold leading-tight text-zinc-900">{{ r.fechaInicio | date:'dd' }}</div>
               </div>
               <div class="min-w-0">

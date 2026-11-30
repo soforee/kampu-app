@@ -20,7 +20,7 @@ import { PageHeaderComponent } from '../../shared/page-header.component';
   <app-page-header titulo="Novedades en ruta" subtitulo="Lo que reportan guías y conductores: tráfico, vuelos retrasados, fallas, pasajeros que no se presentan." />
   <div class="toolbar">
     <div class="seg">
-      <button type="button" class="seg-btn" [class.on]="filtro() === 'ABIERTA'" (click)="filtro.set('ABIERTA')">Abiertas <span class="ml-1 text-zinc-400">{{ abiertas() }}</span></button>
+      <button type="button" class="seg-btn" [class.on]="filtro() === 'ABIERTA'" (click)="filtro.set('ABIERTA')">Abiertas <span class="ml-1 text-zinc-500">{{ abiertas() }}</span></button>
       <button type="button" class="seg-btn" [class.on]="filtro() === ''" (click)="filtro.set('')">Todas</button>
     </div>
   </div>

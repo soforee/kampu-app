@@ -37,9 +37,9 @@ interface Dia { fecha: string; delMes: boolean; trabajo: string[]; bloqueado: bo
   <div class="grid gap-4 lg:grid-cols-3">
     <section class="card p-4 lg:col-span-2">
       <div class="mb-3 flex items-center justify-between">
-        <button type="button" class="icon-btn" aria-label="Mes anterior" (click)="mover(-1)"><app-icon name="chevron-left" size="w-4 h-4" /></button>
+        <button type="button" class="icon-btn" data-tip="Mes anterior" aria-label="Mes anterior" (click)="mover(-1)"><app-icon name="chevron-left" size="w-4 h-4" /></button>
         <h2 class="font-semibold capitalize text-zinc-900">{{ mes() + '-01' | date:'MMMM y' }}</h2>
-        <button type="button" class="icon-btn" aria-label="Mes siguiente" (click)="mover(1)"><app-icon name="chevron-right" size="w-4 h-4" /></button>
+        <button type="button" class="icon-btn" data-tip="Mes siguiente" aria-label="Mes siguiente" (click)="mover(1)"><app-icon name="chevron-right" size="w-4 h-4" /></button>
       </div>
       <div class="grid grid-cols-7 gap-1 text-center text-xs font-medium text-zinc-500">
         @for (d of ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do']; track d) { <div class="py-1">{{ d }}</div> }
@@ -53,7 +53,7 @@ interface Dia { fecha: string; delMes: boolean; trabajo: string[]; bloqueado: bo
             @for (t of d.trabajo.slice(0, 2); track $index) { <span class="block truncate text-brand-800">{{ t }}</span> }
             @if (d.trabajo.length > 2) { <span class="block text-zinc-500">+{{ d.trabajo.length - 2 }}</span> }
             @if (d.bloqueado) { <span class="block text-rose-700">No disponible</span> }
-            @if (!d.trabajo.length && !d.bloqueado && d.delMes) { <span class="block text-zinc-400">Libre</span> }
+            @if (!d.trabajo.length && !d.bloqueado && d.delMes) { <span class="block text-zinc-500">Libre</span> }
           </button>
         }
       </div>
@@ -72,7 +72,7 @@ interface Dia { fecha: string; delMes: boolean; trabajo: string[]; bloqueado: bo
         @for (b of delDia().bloqueos; track b.bloqueoId) {
           <li class="flex items-start justify-between gap-2 rounded-lg bg-rose-50 px-2 py-1.5 text-rose-800">
             <span>No disponible {{ b.inicio | date:'dd/MM HH:mm' }} – {{ b.fin | date:'dd/MM HH:mm' }}@if (b.motivo) { · {{ b.motivo }} }</span>
-            @if (b.fin > ahora) { <button type="button" class="icon-btn-danger" aria-label="Quitar bloqueo" (click)="quitar(b.bloqueoId)"><app-icon name="trash" size="w-4 h-4" /></button> }
+            @if (b.fin > ahora) { <button type="button" class="icon-btn-danger" data-tip="Quitar bloqueo" aria-label="Quitar bloqueo" (click)="quitar(b.bloqueoId)"><app-icon name="trash" size="w-4 h-4" /></button> }
           </li>
         }
         @if (!delDia().traslados.length && !delDia().salidas.length && !delDia().bloqueos.length) { <li class="text-zinc-500">Día libre.</li> }

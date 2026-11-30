@@ -81,7 +81,7 @@
 
     <div class="seg mt-6" role="tablist">
       @for (f of filtros; track f.valor) {
-        <button type="button" class="seg-btn" [class.on]="filtro() === f.valor" (click)="filtro.set(f.valor)">{{ f.texto }} <span class="ml-1 text-zinc-400">{{ contar(f.valor) }}</span></button>
+        <button type="button" class="seg-btn" [class.on]="filtro() === f.valor" (click)="filtro.set(f.valor)">{{ f.texto }} <span class="ml-1 text-zinc-500">{{ contar(f.valor) }}</span></button>
       }
     </div>
 

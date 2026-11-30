@@ -240,7 +240,7 @@ import { PageHeaderComponent } from '../../shared/page-header.component';
         @for (n of c.nombres; track n) { <p class="mt-3 font-semibold leading-tight text-zinc-900" [style.font-size]="c.nombres.length > 2 ? '2.75rem' : '4.5rem'">{{ n }}</p> }
         @if (c.paquete) { <p class="mt-6 text-2xl text-brand-700">{{ c.paquete }}</p> }
       </div>
-      <p class="text-sm text-zinc-400">Toca la pantalla para cerrar</p>
+      <p class="text-sm text-zinc-500">Toca la pantalla para cerrar</p>
     </div>
   }`
 })

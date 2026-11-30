@@ -21,6 +21,13 @@
   .raiz, .nav-item::before { transition: none; }
 }
 
+.grupo-titulo { margin: 0 0 .35rem; padding: 0 13px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #5D5A4E; white-space: nowrap; }
+.grupo-linea { display: none; height: 1px; margin: 0 10px .5rem; background: #E6E4DA; }
+@media (min-width: 1024px) {
+  .compacto .grupo-linea { display: block; }
+  .compacto .grupo:first-child .grupo-linea { display: none; }
+}
+
 .tip-flotante {
   position: fixed; left: 88px; z-index: 60; transform: translateY(-50%); pointer-events: none; white-space: nowrap;
   border-radius: 8px; background: #262E0F; padding: 6px 10px; font-size: 12px; font-weight: 500; color: #fff;

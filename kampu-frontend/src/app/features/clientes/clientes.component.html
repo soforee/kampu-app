@@ -18,7 +18,7 @@
           <tr [class.fila-nueva]="store.resaltado() === 'cliente-' + f.cliente.clienteId">
             <td data-label="Cliente" class="td text-zinc-900">{{ f.cliente.nombreCompleto }}
               @if (f.cliente.cuentaWeb) { <span class="chip ml-1.5" title="Se registró en el portal">Web</span> }</td>
-            <td data-label="Documento" class="td whitespace-nowrap text-zinc-700"><span class="text-zinc-400">{{ f.cliente.tipoDocumento }}</span> {{ f.cliente.numeroDocumento }}</td>
+            <td data-label="Documento" class="td whitespace-nowrap text-zinc-700"><span class="text-zinc-500">{{ f.cliente.tipoDocumento }}</span> {{ f.cliente.numeroDocumento }}</td>
             <td data-label="Correo" class="td text-zinc-700">{{ f.cliente.email }}</td>
             <td data-label="Teléfono" class="td whitespace-nowrap text-zinc-700">{{ f.cliente.telefono }}</td>
             <td data-label="Reservas" class="td text-center tabular-nums text-zinc-700">{{ f.reservas }}</td>

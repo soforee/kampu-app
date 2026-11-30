@@ -15,6 +15,10 @@ export class AuthService {
   esCliente = computed(() => this.sesion()?.rol === 'CLIENTE');
   esCampo = computed(() => this.sesion()?.rol === 'GUIA' || this.sesion()?.rol === 'CONDUCTOR');
   rol = computed(() => this.sesion()?.rol ?? null);
+  primerNombre = computed(() => {
+    const s = this.sesion();
+    return (s?.nombre || '').trim().split(/\s+/)[0] || s?.username || '';
+  });
   permisos = computed(() => new Set<string>(this.sesion()?.permisos ?? []));
 
   puede(permiso: Permiso): boolean {
