@@ -8,7 +8,7 @@ import { TourStore } from '../../core/services/tour-store.service';
 import { AlertService } from '../../core/services/alert.service';
 import { EstadoTransaccion, FormaReembolso, MetodoPago, Moneda, PasajeroDraft, PuntoRecojo, TipoDocumento } from '../../core/models';
 import { etiqueta, FORMAS_REEMBOLSO, METODOS_PAGO } from '../../core/utils/etiquetas';
-import { aPEN, TASAS } from '../../core/utils/moneda';
+import { aPEN, TASAS, soles } from '../../core/utils/moneda';
 import { BadgeComponent } from '../../shared/badge.component';
 import { IconComponent } from '../../shared/icon.component';
 import { MigasComponent } from '../../shared/migas.component';
@@ -44,7 +44,7 @@ export class ReservaDetalleComponent {
   v = new FormValidacion(() => ({
     monto: V.importe(this.monto, 'El monto')
       ?? (this.estadoTx === 'APROBADO' && this.equivalente() > this.saldo() + 0.005
-        ? `El pago (S/ ${this.equivalente().toFixed(2)}) excede el saldo pendiente (S/ ${this.saldo().toFixed(2)}).` : null),
+        ? `El pago (${soles(this.equivalente())}) excede el saldo pendiente (${soles(this.saldo())}).` : null),
     codigo: V.codigo(this.codigo)
   }));
 
@@ -132,8 +132,8 @@ export class ReservaDetalleComponent {
     const r = this.reserva();
     if (!r) return;
     const conDinero = r.montoPagado > 0;
-    const datos = await this.alerts.anulacion('Anular reserva',
-      conDinero ? `Se reembolsarán S/ ${r.montoPagado.toFixed(2)} ya pagados y se liberarán los cupos.` : 'Se liberarán los cupos de la salida.',
+    const datos = await this.alerts.anulacion('¿Anular esta reserva?',
+      conDinero ? `Se reembolsarán ${soles(r.montoPagado)} ya pagados y se liberarán los cupos. No se puede deshacer.` : 'Se liberarán los cupos de la salida. No se puede deshacer.',
       conDinero ? this.formas() : null, 'Anular reserva');
     if (!datos) return;
     this.ejecutar(this.store.anularReserva(this.id, datos.motivo, datos.formaReembolso as FormaReembolso | null), 'Reserva anulada');
@@ -147,7 +147,7 @@ export class ReservaDetalleComponent {
     if (!s || !r) return;
     if (aprobar) {
       const datos = await this.alerts.anulacion('Aprobar anulación',
-        `El cliente pidió anular: "${s.motivo}". Se reembolsarán S/ ${r.montoPagado.toFixed(2)}.`,
+        `El cliente pidió anular: "${s.motivo}". Se reembolsarán ${soles(r.montoPagado)}.`,
         r.montoPagado > 0 ? this.formas() : null, 'Aprobar y anular');
       if (!datos) return;
       this.ejecutar(this.store.atenderSolicitud(s.solicitudId, true, datos.formaReembolso as FormaReembolso | null, datos.motivo),

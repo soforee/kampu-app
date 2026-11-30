@@ -54,7 +54,7 @@ export class PaquetesComponent {
   actividad = { diaNumero: 1, titulo: '', horaInicio: '', lugarId: null as number | null };
 
   private vacio(): PaqueteForm {
-    return { nombre: '', descripcion: '', precioBase: 0, dias: 1, noches: 0, imagen: '', estado: 'ACTIVO',
+    return { nombre: '', descripcion: '', precioBase: null, dias: 1, noches: 0, imagen: '', estado: 'ACTIVO',
       cupoPorDefecto: 12, minimoPasajeros: 2, diasOperacion: '1111111', anticipacionMinHoras: 48, horaInicio: '08:00', serviciosIncluidos: '' };
   }
 
@@ -165,7 +165,12 @@ export class PaquetesComponent {
   }
 
   sugerirNoches() {
-    if (!this.editId && this.form.dias >= 1) this.form.noches = this.form.dias - 1;
+    if (this.form.dias >= 1) this.form.noches = this.form.dias - 1;
+    this.v.tocar('noches');
+  }
+
+  nochesInusuales() {
+    return this.form.dias >= 1 && this.form.noches !== this.form.dias - 1 && this.form.noches <= this.form.dias;
   }
 
   guardar() {
@@ -185,7 +190,7 @@ export class PaquetesComponent {
   private enviarPaquete(imagen: string) {
     const f = this.form;
     const datos: PaqueteForm = {
-      nombre: f.nombre.trim(), descripcion: (f.descripcion ? f.descripcion : '').trim(), precioBase: f.precioBase,
+      nombre: f.nombre.trim(), descripcion: (f.descripcion ? f.descripcion : '').trim(), precioBase: f.precioBase ?? 0,
       dias: f.dias, noches: f.noches, imagen: imagen, estado: f.estado,
       cupoPorDefecto: f.cupoPorDefecto, minimoPasajeros: f.minimoPasajeros, diasOperacion: f.diasOperacion,
       anticipacionMinHoras: f.anticipacionMinHoras, horaInicio: f.horaInicio, serviciosIncluidos: (f.serviciosIncluidos ?? '').trim()

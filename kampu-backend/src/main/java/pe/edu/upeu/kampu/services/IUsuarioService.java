@@ -16,4 +16,6 @@ public interface IUsuarioService {
     UsuarioDTO cambiarAcceso(Long usuarioId, boolean activo);
 
     UsuarioDTO cambiarClave(Long usuarioId, CambioClaveRequestDTO dto);
+    UsuarioDTO miPerfil();
+    void cambiarMiClave(pe.edu.upeu.kampu.dto.CambioClavePropiaRequestDTO dto);
 }

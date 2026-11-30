@@ -1,3 +1,6 @@
+import { hoy } from '../../core/utils/date.util';
+import { Orden } from '../../core/utils/orden';
+import { descargarCsv } from '../../core/utils/csv';
 import { AuthService } from '../../core/services/auth.service';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
@@ -53,10 +56,28 @@ export class ReservasComponent {
         || (f.paquete?.nombre.toLowerCase().includes(t) ?? false))
       .sort((a, b) => b.reserva.reservaId - a.reserva.reservaId);
   });
+  orden = new Orden<'codigo' | 'cliente' | 'salida' | 'viajeros' | 'total' | 'saldo' | 'estado'>();
+  ordenadas = computed(() => this.orden.aplicar(this.filas(), {
+    codigo: f => f.reserva.reservaId, cliente: f => f.cliente, salida: f => f.salida?.fechaInicio,
+    viajeros: f => f.reserva.numeroViajeros, total: f => f.reserva.montoTotal, saldo: f => f.saldo, estado: f => f.reserva.estadoReserva
+  }));
+  ordenar(col: Parameters<typeof this.orden.alternar>[0]) { this.orden.alternar(col); this.pagina.set(0); }
+
+  exportar() {
+    descargarCsv(`reservas_${hoy()}`, [
+      { titulo: 'Código', valor: f => f.codigo }, { titulo: 'Fecha de reserva', valor: f => f.reserva.fechaReserva.slice(0, 10) },
+      { titulo: 'Cliente', valor: f => f.cliente }, { titulo: 'Paquete', valor: f => f.paquete?.nombre },
+      { titulo: 'Fecha de salida', valor: f => f.salida?.fechaInicio }, { titulo: 'Viajeros', valor: f => f.reserva.numeroViajeros },
+      { titulo: 'Canal', valor: f => f.reserva.canal }, { titulo: 'Registró', valor: f => f.reserva.usuarioRegistra ?? '' },
+      { titulo: 'Total (S/)', valor: f => f.reserva.montoTotal }, { titulo: 'Pagado (S/)', valor: f => f.reserva.montoPagado },
+      { titulo: 'Saldo (S/)', valor: f => f.saldo }, { titulo: 'Estado', valor: f => f.reserva.estadoReserva },
+      { titulo: 'Estado de pago', valor: f => f.reserva.estadoPago }
+    ], this.ordenadas());
+  }
 
   pagina = signal(0);
   visibles = computed(() => {
-    const filas = this.filas();
+    const filas = this.ordenadas();
     const pagina = Math.min(this.pagina(), Math.max(0, Math.ceil(filas.length / 10) - 1));
     return filas.slice(pagina * 10, pagina * 10 + 10);
   });

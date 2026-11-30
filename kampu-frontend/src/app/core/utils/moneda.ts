@@ -9,3 +9,9 @@ export function aPEN(monto: number, moneda: Moneda): number {
 export function redondear(n: number): number {
   return Math.round((n + Number.EPSILON) * 100) / 100;
 }
+
+const FORMATO_SOLES = new Intl.NumberFormat('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+export function soles(monto: number | null | undefined): string {
+  return 'S/ ' + FORMATO_SOLES.format(monto ?? 0);
+}

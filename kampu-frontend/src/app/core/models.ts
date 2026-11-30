@@ -470,7 +470,7 @@ export interface RegistroForm {
 export interface PaqueteForm {
   nombre: string;
   descripcion: string;
-  precioBase: number;
+  precioBase: number | null;
   dias: number;
   noches: number;
   imagen: string;

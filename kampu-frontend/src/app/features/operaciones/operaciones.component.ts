@@ -331,9 +331,11 @@ export class OperacionesComponent {
     this.observacion = '';
     this.ventana.set('estado');
   }
-  cambiarEstado() {
+  async cambiarEstado() {
     const o = this.actual();
     if (!o || !this.nuevoEstado) return;
+    if (this.nuevoEstado === 'CANCELADO' && !(await this.alerts.confirm(
+      `Se cancelará el traslado ${o.codigoOperacion} y se avisará al conductor. No se puede deshacer.`, '¿Cancelar este traslado?', 'Sí, cancelar'))) return;
     if (this.observacion.length > 200) { this.alerts.toast('La observación admite máximo 200 caracteres', 'error'); return; }
     this.ejecutar(this.store.cambiarEstadoOperacion(o.operacionId, this.nuevoEstado, this.observacion.trim()),
       `${o.codigoOperacion}: ${etiqueta(this.nuevoEstado)}`);

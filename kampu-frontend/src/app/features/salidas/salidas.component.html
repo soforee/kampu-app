@@ -22,7 +22,7 @@
               <div class="mt-0.5 text-xs text-zinc-500">{{ f.paquete?.dias }} días · {{ f.paquete?.noches }} noches</div>
             </td>
             <td data-label="Fechas" class="td whitespace-nowrap">
-              <div class="text-zinc-700">{{ f.salida.fechaInicio | date:'dd/MM/yy' }} – {{ f.salida.fechaFin | date:'dd/MM/yy' }}</div>
+              <div class="text-zinc-700">{{ f.salida.fechaInicio | date:'dd/MM/yyyy' }} – {{ f.salida.fechaFin | date:'dd/MM/yyyy' }}</div>
               @if (f.abierta) { <div class="mt-0.5 text-xs" [class]="f.urgente ? 'font-medium text-rose-600' : 'text-zinc-500'">{{ f.cuando }}</div> }
             </td>
             <td data-label="Ocupación" class="td">

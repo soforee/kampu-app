@@ -54,6 +54,7 @@ export class ShellComponent {
     { ruta: '/paquetes', texto: 'Paquetes', icono: 'package', grupo: 'Catálogo', permiso: 'GESTIONAR_CATALOGO' },
     { ruta: '/servicios-adicionales', texto: 'Adicionales', icono: 'tag', grupo: 'Catálogo', permiso: 'GESTIONAR_CATALOGO' },
     { ruta: '/pagos', texto: 'Pagos', icono: 'card', grupo: 'Finanzas', permiso: 'VER_MONTOS' },
+    { ruta: '/reportes', texto: 'Reportes', icono: 'chart', grupo: 'Finanzas', permiso: 'VER_MONTOS' },
     { ruta: '/clientes', texto: 'Clientes', icono: 'users', grupo: 'Directorio', permiso: 'VER_CLIENTES' },
     { ruta: '/personal', texto: 'Personal', icono: 'id', grupo: 'Directorio', permiso: 'VER_LOGISTICA' },
     { ruta: '/vehiculos', texto: 'Vehículos', icono: 'truck', grupo: 'Directorio', permiso: 'VER_LOGISTICA' },
@@ -71,7 +72,8 @@ export class ShellComponent {
     }
     return lista;
   });
-  seccion = computed(() => this.todo.find(m => this.url().startsWith(m.ruta)) ?? this.todo.find(m => m.ruta === '/dashboard')!);
+  seccion = computed(() => this.url().startsWith('/mi-perfil') ? { ruta: '/mi-perfil', texto: 'Mi perfil', icono: 'user', grupo: '' }
+    : this.todo.find(m => this.url().startsWith(m.ruta)) ?? this.todo.find(m => m.ruta === '/dashboard')!);
 
   resultados = computed(() => {
     const q = this.consulta().trim().toLowerCase();

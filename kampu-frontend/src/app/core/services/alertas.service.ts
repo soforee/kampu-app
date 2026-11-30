@@ -8,6 +8,7 @@ const DIAS_SALIDA = 7;
 const DIAS_SIN_CONFIRMAR = 3;
 const DIAS_LICENCIA = 30;
 const DIAS_MANTENIMIENTO = 15;
+const DIAS_CUPOS = 30;
 
 @Injectable({ providedIn: 'root' })
 export class AlertasService {
@@ -55,6 +56,21 @@ export class AlertasService {
           detalle: this.frase(faltas), ruta: ['/salidas', s.salidaId]
         });
       }
+    }
+
+    for (const s of this.store.salidas()) {
+      if (!activa(s.estado) || s.cuposMaximos <= 0) continue;
+      const inicio = diasHasta(s.fechaInicio);
+      if (inicio < 0 || inicio > DIAS_CUPOS) continue;
+      const libres = s.cuposDisponibles;
+      if (libres > Math.max(2, Math.floor(s.cuposMaximos * 0.2))) continue;
+      const nombre = this.store.getPaquete(s.paqueteId)?.nombre ?? 'Salida';
+      alertas.push({
+        nivel: 'media', icono: 'users',
+        titulo: libres === 0 ? `${nombre}: salida llena` : `${nombre}: ${libres === 1 ? 'queda 1 cupo' : 'quedan ' + libres + ' cupos'}`,
+        detalle: `Sale ${cuando(inicio)} · ${s.cuposMaximos - libres} de ${s.cuposMaximos} cupos vendidos.${libres === 0 ? ' Abre otra fecha si hay más interesados.' : ''}`,
+        ruta: ['/salidas', s.salidaId]
+      });
     }
 
     for (const r of this.store.reservas()) {

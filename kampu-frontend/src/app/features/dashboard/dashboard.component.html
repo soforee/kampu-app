@@ -11,8 +11,8 @@
       <app-tarjeta-dato etiqueta="Por empezar" icono="calendar" [valor]="kpis().porEmpezar" detalle="Salidas abiertas" />
       <app-tarjeta-dato etiqueta="En curso" icono="compass" [valor]="kpis().enCurso" detalle="Viajes en marcha" />
       @if (comercial()) {
-        <app-tarjeta-dato etiqueta="Cobrado este mes" icono="wallet" [valor]="(cobros().esteMes | currency:'S/':'symbol':'1.0-0') ?? ''" [tendencia]="cobros().variacion" detalle="Frente al mes anterior" />
-        <app-tarjeta-dato etiqueta="Por cobrar" icono="hourglass" [valor]="(kpis().porCobrar | currency:'S/':'symbol':'1.0-0') ?? ''" [detalle]="reservasConSaldo() + ' reserva(s) con saldo'" />
+        <app-tarjeta-dato etiqueta="Cobrado este mes" icono="wallet" [valor]="(cobros().esteMes | currency:'S/') ?? ''" [tendencia]="cobros().variacion" detalle="Frente al mes anterior" />
+        <app-tarjeta-dato etiqueta="Por cobrar" icono="hourglass" [valor]="(kpis().porCobrar | currency:'S/') ?? ''" [detalle]="reservasConSaldo() + ' reserva(s) con saldo'" />
       } @else {
         <app-tarjeta-dato etiqueta="Pasajeros" icono="users" [valor]="kpis().pasajeros" detalle="Por atender" />
         <app-tarjeta-dato etiqueta="Traslados" icono="truck" [valor]="store.operaciones().length" detalle="Registrados" />

@@ -4,6 +4,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import pe.edu.upeu.kampu.dto.CambioClavePropiaRequestDTO;
 import pe.edu.upeu.kampu.dto.CambioClaveRequestDTO;
 import pe.edu.upeu.kampu.dto.CambioRolRequestDTO;
 import pe.edu.upeu.kampu.dto.PersonalRequestDTO;
@@ -167,6 +168,36 @@ public class UsuarioServiceImpl implements IUsuarioService {
         u.setIntentosFallidos(0);
         usuarioRepository.saveAndFlush(u);
         return recargar(usuarioId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public UsuarioDTO miPerfil() {
+        return recargar(usuarioActual());
+    }
+
+    @Override
+    @Transactional
+    public void cambiarMiClave(CambioClavePropiaRequestDTO dto) {
+        UsuarioSistema u = buscar(usuarioActual());
+        if (u.getPasswordHash() == null || !passwordEncoder.matches(dto.actual(), u.getPasswordHash())) {
+            throw new BusinessException("La contraseña actual no es correcta.");
+        }
+        if (!dto.password().equals(dto.confirmacion())) throw new BusinessException("Las contraseñas nuevas no coinciden.");
+        if (dto.password().trim().length() < 8) throw new BusinessException("La contraseña debe tener al menos 8 caracteres.");
+        if (passwordEncoder.matches(dto.password(), u.getPasswordHash())) {
+            throw new BusinessException("La nueva contraseña debe ser distinta de la actual.");
+        }
+        u.setPasswordHash(passwordEncoder.encode(dto.password()));
+        u.setIntentosFallidos(0);
+        usuarioRepository.saveAndFlush(u);
+    }
+
+    private Long usuarioActual() {
+        if (SesionActual.get() == null || SesionActual.get().usuarioId() == null) {
+            throw new AccesoDenegadoException("Esta sección es solo para el personal de la agencia.");
+        }
+        return SesionActual.get().usuarioId();
     }
 
     private void exigirAdmin() {

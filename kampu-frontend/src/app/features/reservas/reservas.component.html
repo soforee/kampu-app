@@ -1,5 +1,6 @@
 <app-page-header titulo="Reservas">
   <p detalle class="page-sub">{{ filas().length }} resultado(s)</p>
+  <button type="button" class="btn-light" (click)="exportar()" [disabled]="!filas().length"><app-icon name="download" size="w-4 h-4" /> Exportar CSV</button>
   @if (gestiona) {
     <a routerLink="/reservas/nueva" class="btn-dark"><app-icon name="plus" size="w-4 h-4" /> Nueva reserva</a>
   }
@@ -18,8 +19,8 @@
   <div class="relative overflow-x-auto">
     <table class="tbl tbl-tarjetas">
       <thead>
-        <tr><th class="th">Código</th><th class="th min-w-[180px]">Cliente</th><th class="th min-w-[190px]">Salida</th><th class="th text-center">Viajeros</th>
-            <th class="th text-right">Total</th><th class="th text-right">Saldo</th><th class="th">Estado</th><th class="th">Pago</th><th class="th col-acciones"></th></tr>
+        <tr><th class="th" [attr.aria-sort]="orden.aria('codigo')"><button type="button" class="th-orden" (click)="ordenar('codigo')">Código <span class="th-flecha" aria-hidden="true">{{ orden.flecha('codigo') }}</span></button></th><th class="th min-w-[180px]" [attr.aria-sort]="orden.aria('cliente')"><button type="button" class="th-orden" (click)="ordenar('cliente')">Cliente <span class="th-flecha" aria-hidden="true">{{ orden.flecha('cliente') }}</span></button></th><th class="th min-w-[190px]" [attr.aria-sort]="orden.aria('salida')"><button type="button" class="th-orden" (click)="ordenar('salida')">Salida <span class="th-flecha" aria-hidden="true">{{ orden.flecha('salida') }}</span></button></th><th class="th text-center" [attr.aria-sort]="orden.aria('viajeros')"><button type="button" class="th-orden justify-center w-full" (click)="ordenar('viajeros')">Viajeros <span class="th-flecha" aria-hidden="true">{{ orden.flecha('viajeros') }}</span></button></th>
+            <th class="th text-right" [attr.aria-sort]="orden.aria('total')"><button type="button" class="th-orden justify-end w-full" (click)="ordenar('total')">Total <span class="th-flecha" aria-hidden="true">{{ orden.flecha('total') }}</span></button></th><th class="th text-right" [attr.aria-sort]="orden.aria('saldo')"><button type="button" class="th-orden justify-end w-full" (click)="ordenar('saldo')">Saldo <span class="th-flecha" aria-hidden="true">{{ orden.flecha('saldo') }}</span></button></th><th class="th" [attr.aria-sort]="orden.aria('estado')"><button type="button" class="th-orden" (click)="ordenar('estado')">Estado <span class="th-flecha" aria-hidden="true">{{ orden.flecha('estado') }}</span></button></th><th class="th">Pago</th><th class="th col-acciones"></th></tr>
       </thead>
       <tbody>
         @for (f of visibles(); track f.reserva.reservaId) {

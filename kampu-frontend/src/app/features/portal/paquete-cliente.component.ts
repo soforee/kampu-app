@@ -1,3 +1,4 @@
+import { soles } from '../../core/utils/moneda';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -90,7 +91,7 @@ export class PaqueteClienteComponent {
 
   v = new FormValidacion(() => ({
     monto: V.importe(this.pago.monto, 'El monto')
-      ?? ((this.pago.monto ?? 0) > this.maximo() ? `El monto no puede superar S/ ${this.maximo().toFixed(2)}.` : null),
+      ?? ((this.pago.monto ?? 0) > this.maximo() ? `El monto no puede superar ${soles(this.maximo())}.` : null),
     codigo: this.pago.codigoTransaccion.trim() ? V.codigo(this.pago.codigoTransaccion) : 'Ingresa el número de operación.'
   }));
 

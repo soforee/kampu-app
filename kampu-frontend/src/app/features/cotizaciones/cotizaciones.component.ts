@@ -1,3 +1,4 @@
+import { soles } from '../../core/utils/moneda';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -73,7 +74,7 @@ export class CotizacionesComponent {
   }
 
   async confirmar(c: Cotizacion) {
-    const ok = await this.alerts.confirm(`Se creará la reserva PENDIENTE de ${c.nombreContacto} por S/ ${c.total.toFixed(2)} `
+    const ok = await this.alerts.confirm(`Se creará la reserva PENDIENTE de ${c.nombreContacto} por ${soles(c.total)} `
       + `(${c.cantidad} pax el ${c.fechaViaje}). Si no existe, se registra como cliente sin cuenta web.`, 'Confirmar solicitud', 'Crear reserva');
     if (!ok) return;
     this.ocupado.set(true);

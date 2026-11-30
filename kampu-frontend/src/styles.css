@@ -68,6 +68,9 @@
   .tbl tbody tr:hover { @apply bg-zinc-50/70; }
   .th { @apply whitespace-nowrap border-b border-zinc-200/80 px-4 py-2.5 text-left text-xs font-medium text-zinc-600; }
   .td { @apply px-4 py-2.5 align-middle; }
+    .th-orden { @apply -mx-1 inline-flex items-center gap-1 rounded px-1 font-medium outline-none hover:text-zinc-900 focus-visible:ring-2 focus-visible:ring-brand-600/30; }
+  .th-flecha { @apply text-[10px] text-zinc-400; }
+  [aria-sort=ascending] .th-flecha, [aria-sort=descending] .th-flecha { @apply text-brand-700; }
   .empty { @apply flex flex-col items-center justify-center gap-2 px-6 py-8 text-center text-sm text-zinc-600; }
   .empty > .ico { @apply text-zinc-300; }
   .progress { @apply h-1.5 overflow-hidden rounded-full bg-zinc-100; }
@@ -251,3 +254,17 @@ html { scroll-behavior: smooth; }
 }
 
 .capitalize-first::first-letter { text-transform: uppercase; }
+
+.badge { display: inline-flex; align-items: center; gap: .375rem; white-space: nowrap; border-radius: .375rem; border: 1px solid; padding: .125rem .5rem; font-size: .75rem; line-height: 1rem; font-weight: 500; }
+.badge-punto { height: .375rem; width: .375rem; flex-shrink: 0; border-radius: 9999px; }
+.badge-correcto { background: #E8F5EC; border-color: #BFE3CA; color: #1D6B39; }
+.badge-correcto .badge-punto { background: #2E8B4E; }
+.badge-aviso { background: #FFF5DD; border-color: #F1D894; color: #84560A; }
+.badge-aviso .badge-punto { background: #D99A1E; }
+.badge-error { background: #FCEBE7; border-color: #F2C5BB; color: #A03624; }
+.badge-error .badge-punto { background: #C9472F; }
+.badge-curso { background: #E9F0FA; border-color: #C6D8F1; color: #1E4C85; }
+.badge-curso .badge-punto { background: #3A72B8; }
+.badge-intermedio, .badge-neutro { background: #FFFFFF; border-color: #E6E4DA; color: #46443A; }
+.badge-intermedio .badge-punto { background: #8B9E3F; }
+.badge-neutro .badge-punto { background: #8C887B; }
