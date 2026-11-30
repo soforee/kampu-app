@@ -16,7 +16,7 @@ export const ETIQUETAS: { [codigo: string]: string } = {
   GENERADA: 'Generada', SOLICITADA: 'Solicitud pendiente', RESERVADA: 'Reservada', VENCIDA: 'Vencida',
   POR_PERSONA: 'Por persona', POR_GRUPO: 'Por grupo',
   TRAFICO: 'Tráfico pesado', RETRASO_VUELO: 'Retraso de vuelo', FALLA_MECANICA: 'Falla mecánica',
-  NO_SHOW: 'Pasajero no se presentó', ACCIDENTE: 'Accidente', ABIERTA: 'Abierta', ATENDIDA: 'Atendida'
+  NO_SHOW: 'Pasajero no se presentó', ACCIDENTE: 'Accidente', CAMBIO_HORARIO: 'Cambio de horario', EMERGENCIA: 'Emergencia', ABIERTA: 'Abierta', ATENDIDA: 'Atendida'
 };
 
 export function etiqueta(codigo?: string | null): string {

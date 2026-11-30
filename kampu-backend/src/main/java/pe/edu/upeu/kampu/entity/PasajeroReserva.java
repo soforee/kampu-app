@@ -31,6 +31,21 @@ public class PasajeroReserva {
     @Column(name = "fecha_nacimiento")
     private LocalDate fechaNacimiento;
 
+    @Column(name = "telefono")
+    private String telefono;
+
+    @Column(name = "idioma")
+    private String idioma;
+
+    @Column(name = "restricciones")
+    private String restricciones;
+
+    @Column(name = "contacto_emergencia")
+    private String contactoEmergencia;
+
+    @Column(name = "telefono_emergencia")
+    private String telefonoEmergencia;
+
     public PasajeroReserva() {
     }
 
@@ -88,5 +103,45 @@ public class PasajeroReserva {
 
     public void setFechaNacimiento(LocalDate fechaNacimiento) {
         this.fechaNacimiento = fechaNacimiento;
+    }
+
+    public String getTelefono() {
+        return telefono;
+    }
+
+    public void setTelefono(String telefono) {
+        this.telefono = telefono;
+    }
+
+    public String getIdioma() {
+        return idioma;
+    }
+
+    public void setIdioma(String idioma) {
+        this.idioma = idioma;
+    }
+
+    public String getRestricciones() {
+        return restricciones;
+    }
+
+    public void setRestricciones(String restricciones) {
+        this.restricciones = restricciones;
+    }
+
+    public String getContactoEmergencia() {
+        return contactoEmergencia;
+    }
+
+    public void setContactoEmergencia(String contactoEmergencia) {
+        this.contactoEmergencia = contactoEmergencia;
+    }
+
+    public String getTelefonoEmergencia() {
+        return telefonoEmergencia;
+    }
+
+    public void setTelefonoEmergencia(String telefonoEmergencia) {
+        this.telefonoEmergencia = telefonoEmergencia;
     }
 }

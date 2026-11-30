@@ -33,6 +33,8 @@ public record PortalPaqueteDTO(
         LocalDateTime horaRecojo,
         String habitacion,
         String hotel,
-        BigDecimal montoHospedaje
+        BigDecimal montoHospedaje,
+        String vueloNumero,
+        LocalDateTime vueloLlegada
 ) {
 }

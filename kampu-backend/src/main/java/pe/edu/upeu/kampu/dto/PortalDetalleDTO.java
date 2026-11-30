@@ -13,6 +13,7 @@ public record PortalDetalleDTO(
         SolicitudAnulacionDTO solicitud
 ) {
     public record PortalPasajeroDTO(Long pasajeroId, String nombreCompleto, String tipoDocumento, String numeroDocumento,
-                                    String nacionalidad, LocalDate fechaNacimiento) {
+                                    String nacionalidad, LocalDate fechaNacimiento, String telefono, String idioma,
+                                    String restricciones, String contactoEmergencia, String telefonoEmergencia) {
     }
 }

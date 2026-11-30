@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { PasajeroDraft, Pago, PortalDetalle, PortalPaquete, PortalPasajero } from '../models';
+import { DatosViaje, PasajeroDraft, Pago, PortalDetalle, PortalPaquete, PortalPasajero } from '../models';
 import { API } from '../utils/api';
 
 @Injectable({ providedIn: 'root' })
@@ -35,6 +35,22 @@ export class PortalService {
 
   eliminarPasajero(pasajeroId: number): Observable<void> {
     return this.http.delete<void>(`${API}/portal/pasajeros/${pasajeroId}`);
+  }
+
+  datosViaje(pasajeroId: number, d: DatosViaje): Observable<void> {
+    return this.http.put<void>(`${API}/portal/pasajeros/${pasajeroId}/datos-viaje`, d);
+  }
+
+  vuelo(reservaId: number, vueloNumero: string | null, vueloLlegada: string | null): Observable<void> {
+    return this.http.put<void>(`${API}/portal/paquetes/${reservaId}/vuelo`, { vueloNumero, vueloLlegada });
+  }
+
+  datosViajeInvitado(codigo: string, clave: string, pasajeroId: number, d: DatosViaje): Observable<void> {
+    return this.http.post<void>(`${this.cot(codigo)}/pasajeros/${pasajeroId}/datos-viaje`, { clave, datos: d });
+  }
+
+  vueloInvitado(codigo: string, clave: string, vueloNumero: string | null, vueloLlegada: string | null): Observable<void> {
+    return this.http.post<void>(`${this.cot(codigo)}/vuelo`, { clave, vuelo: { vueloNumero, vueloLlegada } });
   }
 
   private cot(codigo: string) { return `${API}/cotizaciones/${encodeURIComponent(codigo)}/reserva`; }

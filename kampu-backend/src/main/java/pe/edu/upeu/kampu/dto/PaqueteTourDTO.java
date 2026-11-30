@@ -18,12 +18,14 @@ public record PaqueteTourDTO(
         Integer anticipacionMinHoras,
         String horaInicio,
         String estado,
-        String serviciosIncluidos
+        String serviciosIncluidos,
+        String serviciosNoIncluidos
 ) {
     public static PaqueteTourDTO desde(PaqueteTour p) {
         return new PaqueteTourDTO(p.getPaqueteId(), p.getNombre(), p.getDescripcion() == null ? "" : p.getDescripcion(), p.getPrecioBase(),
                 p.getDias(), p.getNoches(), p.getImagen() == null ? "" : p.getImagen(), p.getCupoPorDefecto(), p.getMinimoPasajeros(),
                 p.getDiasOperacion(), p.getAnticipacionMinHoras(), p.getHoraInicio(), p.getEstado(),
-                p.getServiciosIncluidos() == null ? "" : p.getServiciosIncluidos());
+                p.getServiciosIncluidos() == null ? "" : p.getServiciosIncluidos(),
+                p.getServiciosNoIncluidos() == null ? "" : p.getServiciosNoIncluidos());
     }
 }

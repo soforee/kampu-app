@@ -110,5 +110,7 @@ public class PaqueteTourServiceImpl implements IPaqueteTourService {
         if (dto.horaInicio() != null) p.setHoraInicio(dto.horaInicio());
         p.setServiciosIncluidos(dto.serviciosIncluidos() == null || dto.serviciosIncluidos().isBlank() ? null
                 : dto.serviciosIncluidos().trim().replace("\r\n", "\n"));
+        p.setServiciosNoIncluidos(dto.serviciosNoIncluidos() == null || dto.serviciosNoIncluidos().isBlank() ? null
+                : dto.serviciosNoIncluidos().trim().replace("\r\n", "\n"));
     }
 }

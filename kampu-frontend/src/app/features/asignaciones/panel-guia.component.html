@@ -1,0 +1,244 @@
+<div class="mx-auto max-w-2xl" data-testid="salidas-guia">
+  @for (a of alertas(); track a.texto) {
+    <div class="mb-3 flex items-center gap-3 rounded-xl border px-4 py-3 text-sm" [class]="a.nivel === 'vencido' ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-amber-300 bg-amber-50 text-amber-900'">
+      <app-icon name="id" size="w-5 h-5" /><span>{{ textoVencimiento(a) }} ({{ a.fecha | date:'dd/MM/yyyy' }})</span></div>
+  }
+
+  @if (destacada(); as s) {
+    <section class="card mb-5 overflow-hidden border-brand-200" data-testid="proximo">
+      <div class="bg-brand-700 px-4 py-2 text-xs font-medium uppercase tracking-wide text-white">{{ enCurso(s) ? 'Tu tour de hoy' : 'Tu próximo tour' }}</div>
+      <div class="p-4">
+        <p class="text-xl font-semibold text-zinc-900">{{ s.paqueteNombre }}</p>
+        <p class="text-sm text-zinc-500">{{ tituloDia(s.fechaInicio) }}@if (diasDe(s) > 1) { al {{ s.fechaFin | date:'d MMM' }} } · {{ s.pasajeros }} pasajero(s)</p>
+        @if (s.puntoEncuentro) {
+          <p class="mt-2 text-base text-zinc-900"><app-icon name="map-pin" size="w-4 h-4" /> <b class="tabular-nums">{{ s.horaEncuentro }}</b> · {{ s.puntoEncuentro }}</p>
+        }
+        @if (accion(s); as a) {
+          <button type="button" class="btn-brand mt-4 h-14 w-full text-base" [disabled]="!!a.bloqueo || enviando() === s.salidaId" (click)="principal(s)" data-testid="accion-destacada">
+            <app-icon [name]="a.icono" size="w-5 h-5" /> {{ enviando() === s.salidaId ? 'Guardando…' : a.texto }}</button>
+          @if (a.bloqueo) { <p class="mt-1.5 text-center text-xs text-zinc-500">{{ a.bloqueo }}</p> }
+        }
+      </div>
+    </section>
+  }
+
+  <div class="search mb-4">
+    <span class="search-icon"><app-icon name="search" size="w-4 h-4" /></span>
+    <input type="search" class="field h-12" placeholder="Buscar en mis tours y pasajeros" aria-label="Buscar en mis tours y pasajeros"
+           [value]="texto()" (input)="texto.set($any($event.target).value)">
+  </div>
+
+  @for (g of grupos(); track g.clave) {
+    <h2 class="mb-2 mt-5 text-sm font-semibold uppercase tracking-wide text-zinc-500" [attr.data-testid]="'dia-' + g.clave">{{ g.titulo }}</h2>
+    @for (s of g.items; track s.salidaId) {
+      <article class="card mb-3 overflow-hidden" [class.opacity-70]="s.estadoCampo === 'FINALIZADA' || s.estado === 'CANCELADA'" [attr.data-testid]="'salida-' + s.salidaId">
+        <div class="p-4">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <h3 class="text-lg font-semibold leading-snug text-zinc-900">{{ s.paqueteNombre }}</h3>
+              <p class="text-sm text-zinc-500">{{ s.fechaInicio | date:'EEE d MMM' }}@if (diasDe(s) > 1) { al {{ s.fechaFin | date:'EEE d MMM' }} } · {{ s.pasajeros }} pax</p>
+            </div>
+            <button type="button" class="icon-btn shrink-0" aria-label="Reportar novedad" data-tip="Reportar novedad" (click)="novedadDe.set(s)" [attr.data-testid]="'novedad-' + s.salidaId"><app-icon name="alert" size="w-5 h-5" /></button>
+          </div>
+
+          @if (s.puntoEncuentro) {
+            <div class="mt-3 rounded-xl border border-zinc-200 p-3">
+              <p class="text-xs uppercase tracking-wide text-zinc-500">Punto de encuentro</p>
+              <p class="text-base text-zinc-900"><b class="tabular-nums">{{ s.horaEncuentro }}</b> · {{ s.puntoEncuentro }}</p>
+              @if (s.encuentroDireccion) { <p class="text-xs text-zinc-500">{{ s.encuentroDireccion }}</p> }
+              <div class="mt-2 grid grid-cols-2 gap-2">
+                <a class="btn-light h-11" target="_blank" rel="noopener" [href]="google(s.encuentroLatitud, s.encuentroLongitud, s.puntoEncuentro + ' ' + (s.encuentroDireccion ?? ''))"><app-icon name="map-pin" size="w-4 h-4" /> Maps</a>
+                <a class="btn-light h-11" target="_blank" rel="noopener" [href]="waze(s.encuentroLatitud, s.encuentroLongitud, s.puntoEncuentro)"><app-icon name="compass" size="w-4 h-4" /> Waze</a>
+              </div>
+            </div>
+          }
+
+          <ol class="mt-3 flex gap-1" aria-label="Avance del tour">
+            @for (p of pasos(s); track p; let i = $index) {
+              <li class="flex-1 text-center">
+                <span class="block h-1.5 rounded-full" [class]="pasoActual(s) >= i && (i > 0 || s.estadoCampo) ? 'bg-brand-600' : 'bg-zinc-200'"></span>
+                <span class="mt-1 block text-[10px] leading-tight" [class]="pasoActual(s) === i ? 'font-semibold text-brand-800' : 'text-zinc-500'">{{ p }}</span>
+              </li>
+            }
+          </ol>
+
+          @if (accion(s); as a) {
+            <button type="button" class="btn-brand mt-3 h-12 w-full text-base" [disabled]="!!a.bloqueo || enviando() === s.salidaId" (click)="principal(s)" [attr.data-testid]="'accion-' + s.salidaId">
+              <app-icon [name]="a.icono" size="w-5 h-5" /> {{ enviando() === s.salidaId ? 'Guardando…' : a.texto }}</button>
+            @if (a.bloqueo) { <p class="mt-1 text-center text-xs text-zinc-500">{{ a.bloqueo }}</p> }
+          }
+          @if (s.estadoCampo === 'EN_CURSO' || s.estadoCampo === 'EN_ATRACTIVO') {
+            <button type="button" class="btn-light mt-2 h-11 w-full" [disabled]="enviando() === s.salidaId" (click)="cambiarEstado(s, s.estadoCampo === 'EN_CURSO' ? 'EN_ATRACTIVO' : 'EN_CURSO')">
+              <app-icon [name]="s.estadoCampo === 'EN_CURSO' ? 'mountain' : 'truck'" size="w-4 h-4" /> {{ s.estadoCampo === 'EN_CURSO' ? 'Llegamos al atractivo' : 'Seguimos la ruta' }}</button>
+          }
+          @if (s.inicioReal) { <p class="mt-2 text-xs text-zinc-500">Inició {{ s.inicioReal | date:'dd/MM HH:mm' }}@if (s.finReal) { · finalizó {{ s.finReal | date:'dd/MM HH:mm' }} · {{ s.atendidos }} atendido(s) }</p> }
+
+          <div class="mt-3 grid grid-cols-4 gap-1 rounded-xl bg-zinc-100 p-1" role="tablist">
+            @for (p of [{ v: 'itinerario', t: 'Plan' }, { v: 'pasajeros', t: 'Pasajeros' }, { v: 'recojos', t: 'Recojos' }, { v: 'notas', t: 'Notas' }]; track p.v) {
+              <button type="button" role="tab" class="h-10 rounded-lg text-sm font-medium" [class]="abierta() === s.salidaId && pestana() === p.v ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600'"
+                      [attr.aria-selected]="abierta() === s.salidaId && pestana() === p.v" (click)="abrir(s, $any(p.v))" [attr.data-testid]="'tab-' + p.v + '-' + s.salidaId">{{ p.t }}</button>
+            }
+          </div>
+        </div>
+
+        @if (abierta() === s.salidaId) {
+          <div class="border-t border-zinc-100 bg-zinc-50/70 p-4">
+            @if (cargando()) { <p class="mb-2 text-sm text-zinc-500">Cargando…</p> }
+
+            @if (pestana() !== 'itinerario' && pestana() !== 'recojos' && diasDe(s) > 1) {
+              <div class="mb-3 flex gap-1 overflow-x-auto" role="tablist" aria-label="Día">
+                @for (n of rangoDias(s); track n) {
+                  <button type="button" class="h-10 min-w-[64px] rounded-lg border px-3 text-sm" [class]="dia() === n ? 'border-brand-600 bg-brand-600 text-white' : 'border-zinc-200 bg-white text-zinc-700'" (click)="dia.set(n)">Día {{ n }}</button>
+                }
+              </div>
+            }
+
+            @switch (pestana()) {
+              @case ('itinerario') {
+                @for (n of rangoDias(s); track n) {
+                  <h4 class="mb-2 mt-1 text-sm font-semibold text-zinc-900">Día {{ n }} · {{ tituloDia(fechaDia(s, n)) }}</h4>
+                  <ol class="mb-4 space-y-2">
+                    @for (m of momentos(s, n); track $index) {
+                      <li class="flex gap-3 rounded-xl border border-zinc-200 bg-white p-3">
+                        <span class="w-12 shrink-0 text-sm font-semibold tabular-nums text-zinc-900">{{ m.hora || '—' }}</span>
+                        <span class="min-w-0"><span class="block text-sm text-zinc-900"><app-icon [name]="m.tipo === 'traslado' ? 'truck' : 'flag'" size="w-3.5 h-3.5" /> {{ m.titulo }}</span>
+                          @if (m.detalle) { <span class="block text-xs text-zinc-500">{{ m.detalle }}</span> }</span>
+                      </li>
+                    } @empty { <li class="text-sm text-zinc-500">Sin actividades ni traslados cargados para este día.</li> }
+                  </ol>
+                }
+                @if (lineas(s.serviciosIncluidos).length || lineas(s.serviciosNoIncluidos).length) {
+                  <div class="grid gap-3 sm:grid-cols-2">
+                    @if (lineas(s.serviciosIncluidos).length) {
+                      <div class="rounded-xl border border-zinc-200 bg-white p-3"><p class="text-xs font-semibold uppercase tracking-wide text-brand-800">Incluye</p>
+                        <ul class="mt-1 space-y-1 text-sm text-zinc-700">@for (l of lineas(s.serviciosIncluidos); track $index) { <li class="flex items-start gap-1.5"><app-icon name="check" size="w-3.5 h-3.5 mt-1 shrink-0" /><span>{{ l }}</span></li> }</ul></div>
+                    }
+                    @if (lineas(s.serviciosNoIncluidos).length) {
+                      <div class="rounded-xl border border-zinc-200 bg-white p-3"><p class="text-xs font-semibold uppercase tracking-wide text-rose-700">No incluye</p>
+                        <ul class="mt-1 space-y-1 text-sm text-zinc-700">@for (l of lineas(s.serviciosNoIncluidos); track $index) { <li class="flex items-start gap-1.5"><app-icon name="x" size="w-3.5 h-3.5 mt-1 shrink-0" /><span>{{ l }}</span></li> }</ul></div>
+                    }
+                  </div>
+                }
+              }
+
+              @case ('pasajeros') {
+                <p class="mb-2 text-xs text-zinc-500">Día {{ dia() }}: {{ contar('PRESENTE') }} presentes · {{ contar('NO_SHOW') }} no llegaron · {{ contar('REZAGO') }} rezago</p>
+                @if (!puedeAsistencia(s)) { <p class="hint mb-2">La asistencia del día {{ dia() }} se marca desde ese día.</p> }
+                <ol class="space-y-2" data-testid="manifiesto">
+                  @for (p of pasajerosFiltrados(); track p.pasajeroId) {
+                    <li class="rounded-xl border border-zinc-200 bg-white p-3">
+                      <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                          <p class="text-base text-zinc-900">{{ p.pasajero }}</p>
+                          <p class="text-xs text-zinc-500">{{ p.tipoDocumento }} {{ p.numeroDocumento }}@if (p.edadAlViajar !== null) { · {{ p.edadAlViajar }} años }@if (p.idioma) { · {{ p.idioma }} } · {{ p.codigoReserva }}</p>
+                        </div>
+                        @if (p.telefono || p.telefonoTitular) {
+                          <div class="flex shrink-0 gap-1">
+                            <a class="icon-btn" [href]="llamar(p.telefono || p.telefonoTitular)" [attr.aria-label]="'Llamar a ' + p.pasajero"><app-icon name="phone" size="w-4 h-4" /></a>
+                            <a class="icon-btn" target="_blank" rel="noopener" [href]="whatsapp(p.telefono || p.telefonoTitular, 'Hola, soy el guía de Kampu Tours. Estamos en el punto de encuentro.')" [attr.aria-label]="'WhatsApp a ' + p.pasajero"><app-icon name="whatsapp" size="w-4 h-4" /></a>
+                          </div>
+                        }
+                      </div>
+                      @if (p.restricciones) { <p class="mt-1.5 rounded-lg bg-amber-50 px-2 py-1 text-sm text-amber-900"><app-icon name="alert" size="w-3.5 h-3.5" /> {{ p.restricciones }}</p> }
+                      @if (p.contactoEmergencia) {
+                        <p class="mt-1.5 text-xs text-zinc-600">Emergencia: {{ p.contactoEmergencia }}@if (p.telefonoEmergencia) { · <a class="font-medium text-brand-700 underline" [href]="llamar(p.telefonoEmergencia)">{{ p.telefonoEmergencia }}</a> }</p>
+                      }
+                      <div class="mt-2 grid grid-cols-3 gap-1.5">
+                        @for (e of estadosAsistencia; track e.estado) {
+                          <button type="button" class="h-11 rounded-lg border-2 text-sm font-medium" [disabled]="!puedeAsistencia(s)"
+                                  [class]="marca(p.pasajeroId) === e.estado ? e.clase : 'border-zinc-200 bg-white text-zinc-700'"
+                                  [attr.aria-pressed]="marca(p.pasajeroId) === e.estado" (click)="asistir(s, p.pasajeroId, e.estado)">{{ e.texto }}</button>
+                        }
+                      </div>
+                    </li>
+                  } @empty { <li class="text-sm text-zinc-500">{{ cargando() ? 'Cargando…' : 'Aún no hay pasajeros registrados.' }}</li> }
+                </ol>
+                <button type="button" class="btn-light mt-3 h-11 w-full" [disabled]="descargando() === s.salidaId" (click)="pdf(s.salidaId)"><app-icon name="download" size="w-4 h-4" /> {{ descargando() === s.salidaId ? 'Generando…' : 'Manifiesto PDF' }}</button>
+              }
+
+              @case ('recojos') {
+                <ol class="space-y-2">
+                  @for (r of recojos(); track r.codigoReserva) {
+                    <li class="rounded-xl border border-zinc-200 bg-white p-3">
+                      <p class="text-sm"><b class="tabular-nums">{{ r.horaRecojo ? (r.horaRecojo | date:'HH:mm') : '—' }}</b> · {{ r.puntoRecojo }}
+                        @if (r.puntoEncuentro) { <span class="ml-1 rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] text-zinc-600">punto de encuentro</span> }</p>
+                      @if (r.vueloNumero) { <p class="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-sky-50 px-2 py-1 text-sm text-sky-900"><app-icon name="plane" size="w-4 h-4" /> {{ r.vueloNumero }} · llega {{ r.vueloLlegada | date:'HH:mm' }}</p> }
+                      <p class="mt-1 text-xs text-zinc-500">{{ r.codigoReserva }} · {{ r.titular }} · {{ r.cantidadPasajeros }} pax</p>
+                      @if (r.telefonoTitular) {
+                        <div class="mt-2 grid grid-cols-2 gap-2">
+                          <a class="btn-light h-11" [href]="llamar(r.telefonoTitular)"><app-icon name="phone" size="w-4 h-4" /> Llamar</a>
+                          <a class="btn-light h-11" target="_blank" rel="noopener" [href]="whatsapp(r.telefonoTitular, 'Hola ' + r.titular + ', soy su guía de Kampu Tours.')"><app-icon name="whatsapp" size="w-4 h-4" /> WhatsApp</a>
+                        </div>
+                      }
+                    </li>
+                  } @empty { <li class="text-sm text-zinc-500">{{ cargando() ? 'Cargando…' : 'Sin recojos.' }}</li> }
+                </ol>
+                @if (transporte().length) {
+                  <h4 class="mb-2 mt-4 text-sm font-semibold text-zinc-900">Transporte</h4>
+                  @for (t of transporte(); track t.operacionId) {
+                    <div class="mb-2 rounded-xl border border-zinc-200 bg-white p-3 text-sm">
+                      <p class="text-zinc-900"><b class="tabular-nums">{{ t.horaSalida | date:'dd/MM HH:mm' }}</b> · {{ t.origen }} → {{ t.destino }}</p>
+                      <p class="text-xs text-zinc-500">{{ t.placa ?? 'Vehículo por asignar' }}@if (t.conductor) { · {{ t.conductor }} }</p>
+                      @if (t.conductorTelefono) {
+                        <div class="mt-2 grid grid-cols-2 gap-2">
+                          <a class="btn-light h-11" [href]="llamar(t.conductorTelefono)"><app-icon name="phone" size="w-4 h-4" /> Conductor</a>
+                          <a class="btn-light h-11" target="_blank" rel="noopener" [href]="whatsapp(t.conductorTelefono, 'Hola, soy el guía de ' + s.paqueteNombre + ' (' + t.codigoOperacion + ').')"><app-icon name="whatsapp" size="w-4 h-4" /> WhatsApp</a>
+                        </div>
+                      }
+                    </div>
+                  }
+                }
+              }
+
+              @case ('notas') {
+                <div class="rounded-xl border border-zinc-200 bg-white p-3">
+                  <div class="grid grid-cols-2 gap-1 rounded-lg bg-zinc-100 p-1">
+                    <button type="button" class="h-9 rounded-md text-sm" [class]="nota.tipo === 'NOTA' ? 'bg-white font-medium shadow-sm' : 'text-zinc-600'" (click)="nota.tipo = 'NOTA'">Nota / incidencia</button>
+                    <button type="button" class="h-9 rounded-md text-sm" [class]="nota.tipo === 'GASTO' ? 'bg-white font-medium shadow-sm' : 'text-zinc-600'" (click)="nota.tipo = 'GASTO'">Gasto</button>
+                  </div>
+                  <textarea class="field mt-2" rows="2" maxlength="300" [(ngModel)]="nota.descripcion" [placeholder]="nota.tipo === 'GASTO' ? 'Ej. entradas al mirador' : 'Ej. el grupo pidió más tiempo en la laguna'"></textarea>
+                  @if (nota.tipo === 'GASTO') { <input type="number" min="0" step="0.5" class="field mt-2 h-11" placeholder="Monto en S/" [(ngModel)]="nota.monto" inputmode="decimal"> }
+                  <button type="button" class="btn-brand mt-2 h-11 w-full" (click)="agregarNota(s)"><app-icon name="plus" size="w-4 h-4" /> Anotar en el día {{ dia() }}</button>
+                </div>
+                <ul class="mt-3 space-y-2">
+                  @for (e of notasDelDia(); track e.entradaId) {
+                    <li class="flex items-start justify-between gap-2 rounded-xl border border-zinc-200 bg-white p-3 text-sm">
+                      <span><span class="text-xs text-zinc-500">{{ e.fecha | date:'HH:mm' }} · {{ e.tipo === 'GASTO' ? 'Gasto' : 'Nota' }}</span>
+                        <span class="block text-zinc-900">{{ e.descripcion }}@if (e.monto) { · <b>S/ {{ e.monto | number:'1.2-2' }}</b> }</span></span>
+                      @if (s.estadoCampo !== 'FINALIZADA') { <button type="button" class="icon-btn-danger" aria-label="Quitar" (click)="quitarNota(s, e)"><app-icon name="trash" size="w-4 h-4" /></button> }
+                    </li>
+                  } @empty { <li class="text-sm text-zinc-500">Sin notas para el día {{ dia() }}.</li> }
+                </ul>
+                <p class="mt-3 text-sm text-zinc-700">Gastos del tour: <b>S/ {{ totalGastos() | number:'1.2-2' }}</b>@if (cierres().length) { · {{ cierres().length }} día(s) cerrados }</p>
+              }
+            }
+          </div>
+        }
+      </article>
+    }
+  } @empty {
+    <div class="card p-6 text-sm text-zinc-500">{{ texto() ? 'Ningún tour coincide con la búsqueda.' : 'No tienes salidas asignadas por ahora.' }}</div>
+  }
+</div>
+
+@if (checklistDe(); as s) {
+  <app-modal icono="flag" titulo="Antes de iniciar" [subtitulo]="s.paqueteNombre" (cerrar)="checklistDe.set(null)">
+    <div class="space-y-2" data-testid="checklist">
+      @for (i of itemsChecklist; track i.codigo) {
+        <button type="button" class="flex min-h-[56px] w-full items-center gap-3 rounded-xl border-2 px-3 text-left" [class]="marcados().has(i.codigo) ? 'border-brand-600 bg-brand-50' : 'border-zinc-200 bg-white'"
+                [attr.aria-pressed]="marcados().has(i.codigo)" (click)="alternarItem(i.codigo)">
+          <span class="grid h-7 w-7 shrink-0 place-items-center rounded-md border-2" [class]="marcados().has(i.codigo) ? 'border-brand-600 bg-brand-600 text-white' : 'border-zinc-300'">
+            @if (marcados().has(i.codigo)) { <app-icon name="check" size="w-4 h-4" /> }</span>
+          <span><span class="block text-sm font-medium text-zinc-900">{{ i.texto }}</span><span class="block text-xs text-zinc-500">{{ i.ayuda }}</span></span>
+        </button>
+      }
+      <button type="button" class="btn-brand mt-2 h-12 w-full text-base" [disabled]="!checklistCompleto() || enviando() === s.salidaId" (click)="iniciar()">
+        <app-icon name="flag" size="w-5 h-5" /> {{ checklistCompleto() ? 'Iniciar tour' : 'Marca todo para iniciar' }}</button>
+    </div>
+  </app-modal>
+}
+
+@if (novedadDe(); as s) {
+  <app-novedad-rapida [opciones]="opcionesNovedad" [contexto]="s.paqueteNombre + ' · ' + tituloDia(s.fechaInicio)" [enviando]="enviando() === -1"
+                      (enviar)="reportar($event)" (cerrar)="novedadDe.set(null)" />
+}

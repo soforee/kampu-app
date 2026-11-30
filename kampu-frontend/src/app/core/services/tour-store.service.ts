@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal, WritableSignal } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
-  ActividadItinerario, TramoRuta, CalendarioDia, Cargo, Cliente, ClienteForm, FormaReembolso, MetodoPago, PuntoRecojo, SolicitudAnulacion, ContactoReserva, EstadoOperacion, EstadoOperacionInfo, EstadoTransaccion, EstimacionDuracion,
+  ActividadItinerario, DatosViaje, TramoRuta, CalendarioDia, Cargo, Cliente, ClienteForm, FormaReembolso, MetodoPago, PuntoRecojo, SolicitudAnulacion, ContactoReserva, EstadoOperacion, EstadoOperacionInfo, EstadoTransaccion, EstimacionDuracion,
   Habitacion, HabitacionForm, HistorialOperacion, Lugar, LugarForm, LugarSugerido, Manifiesto, Moneda, Operacion, OperacionForm, PaqueteForm, PaqueteTour, Pago, PasajeroDraft,
   PasajeroReserva, Permiso, Personal, PersonalForm, Proveedor, ProveedorForm, RecursoCandidato, Reserva, ResumenPaquete, Rol,
   SalidaForm, SalidaProgramada, Sesion, Vehiculo, VehiculoForm
@@ -282,6 +282,12 @@ export class TourStore {
     return this.http.post<PasajeroReserva>(`${API}/reservas/${reservaId}/pasajeros`, this.pasajero(p));
   }
   eliminarPasajero(pasajeroId: number) { return this.http.delete<void>(`${API}/pasajeros/${pasajeroId}`); }
+  datosViaje(pasajeroId: number, d: DatosViaje): Observable<PasajeroReserva> {
+    return this.http.put<PasajeroReserva>(`${API}/pasajeros/${pasajeroId}/datos-viaje`, d);
+  }
+  vuelo(reservaId: number, vueloNumero: string | null, vueloLlegada: string | null): Observable<Reserva> {
+    return this.http.patch<Reserva>(`${API}/reservas/${reservaId}/vuelo`, { vueloNumero, vueloLlegada });
+  }
   cambiarRecojo(reservaId: number, lugarRecojoId: number | null): Observable<Reserva> {
     return this.http.patch<Reserva>(`${API}/reservas/${reservaId}/recojo`, { lugarRecojoId: lugarRecojoId });
   }

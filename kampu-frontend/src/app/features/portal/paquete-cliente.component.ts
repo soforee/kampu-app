@@ -4,7 +4,8 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CotizacionesLocales } from '../../core/services/cotizaciones-locales.service';
-import { PasajeroDraft, PortalDetalle, TipoDocumento } from '../../core/models';
+import { DatosViaje, PasajeroDraft, PortalDetalle, PortalPasajero, TipoDocumento } from '../../core/models';
+import { DatosViajeComponent } from '../../shared/datos-viaje.component';
 import { TourStore } from '../../core/services/tour-store.service';
 import { AlertService } from '../../core/services/alert.service';
 import { etiqueta, METODOS_PAGO } from '../../core/utils/etiquetas';
@@ -23,7 +24,7 @@ import { OpinionViajeComponent } from './opinion-viaje.component';
 @Component({
   selector: 'app-paquete-cliente',
   standalone: true,
-  imports: [FormsModule, RouterLink, DatePipe, DecimalPipe, BadgeComponent, IconComponent, PortalHeaderComponent, MigasComponent, OpinionViajeComponent],
+  imports: [DatosViajeComponent, FormsModule, RouterLink, DatePipe, DecimalPipe, BadgeComponent, IconComponent, PortalHeaderComponent, MigasComponent, OpinionViajeComponent],
   templateUrl: './paquete-cliente.component.html'
 })
 export class PaqueteClienteComponent {
@@ -105,6 +106,8 @@ export class PaqueteClienteComponent {
     (this.invitado ? this.portal.detalleInvitado(this.codigo, this.clave) : this.portal.detalle(this.id)).subscribe({
       next: d => {
         this.detalle.set(d);
+        this.vueloNumero = d.paquete.vueloNumero ?? '';
+        this.vueloLlegada = d.paquete.vueloLlegada ? d.paquete.vueloLlegada.slice(0, 16) : '';
         this.cargando.set(false);
       },
       error: err => { this.error.set(mensajeError(err)); this.cargando.set(false); }
@@ -112,6 +115,38 @@ export class PaqueteClienteComponent {
   }
 
   imagen() { return this.imagenes.url(this.paquete()?.imagen); }
+
+  viajeDe = signal<PortalPasajero | null>(null);
+  resumenViaje(x: PortalPasajero) {
+    return [x.telefono, x.idioma, x.restricciones, x.contactoEmergencia ? 'Emergencia: ' + x.contactoEmergencia : null].filter(v => v).join(' · ');
+  }
+  guardarViaje(d: DatosViaje) {
+    const x = this.viajeDe();
+    if (!x) return;
+    this.enviando.set(true);
+    (this.invitado ? this.portal.datosViajeInvitado(this.codigo, this.clave, x.pasajeroId, d) : this.portal.datosViaje(x.pasajeroId, d)).subscribe({
+      next: () => { this.enviando.set(false); this.viajeDe.set(null); this.alerts.toast('Datos de viaje guardados'); this.cargar(); },
+      error: err => { this.enviando.set(false); this.alerts.error(mensajeError(err)); }
+    });
+  }
+
+  vueloNumero = '';
+  vueloLlegada = '';
+  vueloCambiado() {
+    const p = this.paquete();
+    return !!p && (this.vueloNumero.trim().toUpperCase() !== (p.vueloNumero ?? '') || this.vueloLlegada !== (p.vueloLlegada ?? '').slice(0, 16));
+  }
+  guardarVuelo() {
+    const n = this.vueloNumero.trim();
+    if (!!n !== !!this.vueloLlegada) { this.alerts.toast('Indica el número de vuelo y su hora de llegada juntos', 'error'); return; }
+    if (n && !/^[A-Za-z0-9]{2}[A-Za-z]?[ -]?[0-9]{1,4}$/.test(n)) { this.alerts.toast('Escribe el vuelo como aparece en tu pasaje, ej. LA2040', 'error'); return; }
+    this.enviando.set(true);
+    (this.invitado ? this.portal.vueloInvitado(this.codigo, this.clave, n || null, this.vueloLlegada || null)
+      : this.portal.vuelo(this.id, n || null, this.vueloLlegada || null)).subscribe({
+      next: () => { this.enviando.set(false); this.alerts.toast(n ? 'Vuelo guardado' : 'Vuelo quitado'); this.cargar(); },
+      error: err => { this.enviando.set(false); this.alerts.error(mensajeError(err)); }
+    });
+  }
 
   abrirPago() {
     this.pago = { monto: this.maximo(), metodoPago: 'TRANSFERENCIA', codigoTransaccion: '' };

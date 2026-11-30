@@ -37,6 +37,7 @@ export interface PaqueteTour {
   horaInicio: string;
   estado: EstadoRegistro;
   serviciosIncluidos: string;
+  serviciosNoIncluidos: string;
 }
 
 export interface CalendarioDia {
@@ -304,6 +305,8 @@ export interface Reserva {
   puntoRecojo: string | null;
   boletaEnviadaEn?: string | null;
   solicitudPendienteId: number | null;
+  vueloNumero: string | null;
+  vueloLlegada: string | null;
 }
 
 export interface SolicitudAnulacion {
@@ -331,7 +334,15 @@ export interface ContactoReserva {
   telefono: string;
 }
 
-export interface PasajeroReserva {
+export interface DatosViaje {
+  telefono: string | null;
+  idioma: string | null;
+  restricciones: string | null;
+  contactoEmergencia: string | null;
+  telefonoEmergencia: string | null;
+}
+
+export interface PasajeroReserva extends DatosViaje {
   pasajeroId: number;
   reservaId: number;
   nombreCompleto: string;
@@ -389,9 +400,11 @@ export interface PortalPaquete {
   habitacion: string | null;
   hotel: string | null;
   montoHospedaje: number;
+  vueloNumero: string | null;
+  vueloLlegada: string | null;
 }
 
-export interface PortalPasajero {
+export interface PortalPasajero extends DatosViaje {
   pasajeroId: number;
   nombreCompleto: string;
   tipoDocumento: string;
@@ -495,6 +508,7 @@ export interface PaqueteForm {
   anticipacionMinHoras: number | null;
   horaInicio: string;
   serviciosIncluidos: string;
+  serviciosNoIncluidos: string;
 }
 
 export interface ProveedorForm {
@@ -804,11 +818,15 @@ export interface SolicitudReserva {
 
 export interface MisAsignaciones {
   rol: 'GUIA' | 'CONDUCTOR';
-  persona: { personalId: number; nombreCompleto: string; telefono: string | null; cargo: string; proveedor: string | null };
+  persona: { personalId: number; nombreCompleto: string; telefono: string | null; cargo: string; proveedor: string | null;
+    vencLicencia: string | null; vencCarne: string | null };
   salidas: {
     salidaId: number; paqueteId: number; paqueteNombre: string; dias: number; noches: number; horaInicio: string;
     fechaInicio: string; fechaFin: string; estado: EstadoSalida; pasajeros: number; traslados: number;
     estadoCampo: EstadoCampo | null; inicioReal: string | null; finReal: string | null; observacionCierre: string | null; atendidos: number;
+    puntoEncuentro: string | null; encuentroDireccion: string | null; encuentroLatitud: number | null; encuentroLongitud: number | null;
+    horaEncuentro: string | null; checklist: string | null; diasCerrados: number;
+    serviciosIncluidos: string | null; serviciosNoIncluidos: string | null;
   }[];
   traslados: TrasladoConductor[];
 }
@@ -819,6 +837,11 @@ export interface PasajeroAsistencia {
   pasajeroId: number; pasajero: string; tipoDocumento: string; numeroDocumento: string; nacionalidad: string | null;
   edadAlViajar: number | null; codigoReserva: string; puntoRecojo: string | null; horaRecojo: string | null;
   titular: string; telefonoTitular: string | null;
+  telefono: string | null; idioma: string | null; restricciones: string | null;
+  contactoEmergencia: string | null; telefonoEmergencia: string | null;
+}
+export interface EntradaDiario {
+  entradaId: number; dia: number; tipo: 'CHECKLIST' | 'NOTA' | 'GASTO' | 'CIERRE_DIA'; descripcion: string; monto: number | null; fecha: string;
 }
 export interface AsistenciaSalida {
   pasajeros: PasajeroAsistencia[];
@@ -836,15 +859,17 @@ export interface TrasladoConductor {
   destino: string; destinoDireccion: string | null; destinoLatitud: number | null; destinoLongitud: number | null;
   vehiculoId: number | null; placa: string | null; tipoVehiculo: string | null; marcaModelo: string | null; capacidadPax: number | null;
   observaciones: string | null; guiaNombre: string | null; guiaTelefono: string | null;
-  inicioReal: string | null; finReal: string | null; abordados: number;
+  inicioReal: string | null; finReal: string | null; abordados: number; llegadaRecojo: string | null;
 }
 export interface RecojoCampo {
   horaRecojo: string | null; puntoRecojo: string; direccion: string | null; latitud: number | null; longitud: number | null;
   codigoReserva: string; cantidadPasajeros: number; pasajeros: string | null; titular: string; telefonoTitular: string | null;
+  puntoEncuentro: number; vueloNumero: string | null; vueloLlegada: string | null;
 }
 export interface PasajeroTraslado {
   pasajeroId: number; pasajero: string; tipoDocumento: string; numeroDocumento: string; codigoReserva: string;
   puntoRecojo: string | null; horaRecojo: string | null; abordo: number;
+  telefono: string | null; idioma: string | null; restricciones: string | null; vueloNumero: string | null; vueloLlegada: string | null;
 }
 export type Combustible = 'LLENO' | '3/4' | '1/2' | '1/4' | 'RESERVA';
 export interface JornadaVehiculo {
@@ -859,10 +884,10 @@ export interface MiVehiculo {
   } | null;
   jornadas?: JornadaVehiculo[];
 }
-export type TipoIncidencia = 'TRAFICO' | 'RETRASO_VUELO' | 'FALLA_MECANICA' | 'NO_SHOW' | 'ACCIDENTE' | 'OTRO';
+export type TipoIncidencia = 'TRAFICO' | 'RETRASO_VUELO' | 'FALLA_MECANICA' | 'NO_SHOW' | 'ACCIDENTE' | 'CAMBIO_HORARIO' | 'EMERGENCIA' | 'OTRO';
 export interface Incidencia {
   incidenciaId: number; tipo: TipoIncidencia; descripcion: string; estado: 'ABIERTA' | 'ATENDIDA'; fechaReporte: string;
-  respuesta: string | null; fechaAtencion: string | null; codigoOperacion: string | null;
+  respuesta: string | null; fechaAtencion: string | null; codigoOperacion: string | null; salida?: string | null; salidaId?: number | null;
   reportadoPor?: string; cargo?: string; telefono?: string | null; atendidaPor?: string | null; operacionId?: number | null;
 }
 export interface Disponibilidad {

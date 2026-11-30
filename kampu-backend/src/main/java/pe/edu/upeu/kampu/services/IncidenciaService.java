@@ -28,8 +28,10 @@ public class IncidenciaService {
     public List<Map<String, Object>> listar() {
         List<Map<String, Object>> filas = jdbc.queryForList("SELECT i.incidencia_id, i.tipo, i.descripcion, i.estado, i.fecha_reporte, i.respuesta, "
                 + "i.atendida_por, i.fecha_atencion, p.nombre_completo AS reportado_por, c.nombre AS cargo, p.telefono, "
-                + "o.operacion_id, o.codigo_operacion FROM INCIDENCIAS i JOIN PERSONAL p ON p.personal_id = i.personal_id "
+                + "o.operacion_id, o.codigo_operacion, i.salida_id, pq.nombre || ' ' || TO_CHAR(s.fecha_inicio, 'DD/MM') AS salida "
+                + "FROM INCIDENCIAS i JOIN PERSONAL p ON p.personal_id = i.personal_id "
                 + "JOIN CARGOS c ON c.codigo = p.cargo LEFT JOIN OPERACIONES_TRANSPORTE o ON o.operacion_id = i.operacion_id "
+                + "LEFT JOIN SALIDAS_PROGRAMADAS s ON s.salida_id = i.salida_id LEFT JOIN PAQUETES_TOUR pq ON pq.paquete_id = s.paquete_id "
                 + "ORDER BY CASE i.estado WHEN 'ABIERTA' THEN 0 ELSE 1 END, i.fecha_reporte DESC FETCH FIRST 200 ROWS ONLY");
         List<Map<String, Object>> lista = new ArrayList<>();
         for (Map<String, Object> f : filas) {

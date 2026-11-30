@@ -107,6 +107,22 @@ public class CotizacionController {
         return ResponseEntity.noContent().build();
     }
 
+    @PostMapping("/{codigo}/reserva/pasajeros/{pasajeroId}/datos-viaje")
+    public ResponseEntity<Void> datosViaje(@PathVariable String codigo, @PathVariable Long pasajeroId,
+                                           @Valid @RequestBody DatosViajeInvitado d, HttpServletRequest req) {
+        limite.verificar("acceso", req.getRemoteAddr(), 40, Duration.ofMinutes(10));
+        portal.datosViajeInvitado(codigo, d.clave(), pasajeroId, d.datos());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{codigo}/reserva/vuelo")
+    public ResponseEntity<Void> vuelo(@PathVariable String codigo, @Valid @RequestBody VueloInvitado v,
+                                      HttpServletRequest req) {
+        limite.verificar("acceso", req.getRemoteAddr(), 40, Duration.ofMinutes(10));
+        portal.vueloInvitado(codigo, v.clave(), v.vuelo());
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/{codigo}/reserva/pagos")
     public ResponseEntity<PagoDTO> informarPago(@PathVariable String codigo, @Valid @RequestBody PagoInvitado p,
                                                 HttpServletRequest req) {

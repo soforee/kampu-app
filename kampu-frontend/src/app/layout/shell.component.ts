@@ -43,7 +43,7 @@ export class ShellComponent {
     { ruta: '/historial-viajes', texto: 'Historial de viajes', icono: 'clock', grupo: 'Mi trabajo', permiso: 'VER_ASIGNACIONES_PROPIAS', rol: 'CONDUCTOR' },
     { ruta: '/historial-tours', texto: 'Historial de tours', icono: 'clock', grupo: 'Mi trabajo', permiso: 'VER_ASIGNACIONES_PROPIAS', rol: 'GUIA' },
     { ruta: '/mi-vehiculo', texto: 'Mi vehículo', icono: 'truck', grupo: 'Mi trabajo', permiso: 'VER_ASIGNACIONES_PROPIAS', rol: 'CONDUCTOR' },
-    { ruta: '/mis-novedades', texto: 'Reportar novedad', icono: 'alert', grupo: 'Mi trabajo', permiso: 'VER_ASIGNACIONES_PROPIAS' },
+    { ruta: '/mis-novedades', texto: 'Mis novedades', icono: 'alert', grupo: 'Mi trabajo', permiso: 'VER_ASIGNACIONES_PROPIAS' },
     { ruta: '/disponibilidad', texto: 'Disponibilidad', icono: 'calendar', grupo: 'Mi trabajo', permiso: 'VER_ASIGNACIONES_PROPIAS' },
     { ruta: '/dashboard', texto: 'Panel', icono: 'chart', grupo: 'Operación', permiso: 'VER_RESUMEN' },
     { ruta: '/cotizaciones', texto: 'Cotizaciones', icono: 'inbox', grupo: 'Operación', permiso: 'VER_COTIZACIONES' },
@@ -152,7 +152,7 @@ export class ShellComponent {
 
   private cargarDatos() {
     this.store.cargar(true, error => {
-      if (error && this.auth.autenticado()) this.alerts.error(error, 'No se pudieron cargar los datos');
+      if (error && this.auth.autenticado() && !this.auth.esCampo()) this.alerts.error(error, 'No se pudieron cargar los datos');
     });
   }
 

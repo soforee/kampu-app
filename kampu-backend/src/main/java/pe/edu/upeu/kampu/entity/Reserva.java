@@ -81,6 +81,12 @@ public class Reserva {
     @Column(name = "lugar_recojo_id")
     private Long lugarRecojoId;
 
+    @Column(name = "vuelo_numero")
+    private String vueloNumero;
+
+    @Column(name = "vuelo_llegada")
+    private LocalDateTime vueloLlegada;
+
     public Reserva() {
     }
 
@@ -250,5 +256,21 @@ public class Reserva {
 
     public void setLugarRecojoId(Long lugarRecojoId) {
         this.lugarRecojoId = lugarRecojoId;
+    }
+
+    public String getVueloNumero() {
+        return vueloNumero;
+    }
+
+    public void setVueloNumero(String vueloNumero) {
+        this.vueloNumero = vueloNumero;
+    }
+
+    public LocalDateTime getVueloLlegada() {
+        return vueloLlegada;
+    }
+
+    public void setVueloLlegada(LocalDateTime vueloLlegada) {
+        this.vueloLlegada = vueloLlegada;
     }
 }

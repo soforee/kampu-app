@@ -58,6 +58,15 @@
               </dd>
             } @else { <dd class="font-medium">{{ r.puntoRecojo ?? 'Por definir' }}</dd> }
           </div>
+          <div class="py-1 sm:col-span-2"><dt class="mb-0.5 text-xs text-zinc-500">Vuelo de llegada <span class="opt">para el recojo en el aeropuerto</span></dt>
+            @if (gestiona && abierta()) {
+              <dd class="flex flex-wrap gap-2">
+                <input class="field w-28 uppercase" maxlength="8" placeholder="LA2040" [(ngModel)]="vueloNumero" aria-label="Número de vuelo">
+                <input type="datetime-local" class="field w-56" [(ngModel)]="vueloLlegada" aria-label="Llegada del vuelo">
+                <button type="button" class="btn-light btn-sm" [disabled]="store.ocupado() || !vueloCambiado()" (click)="guardarVuelo()">Guardar</button>
+              </dd>
+            } @else { <dd class="font-medium">@if (r.vueloNumero) { {{ r.vueloNumero }} · llega {{ r.vueloLlegada | date:'dd/MM HH:mm' }} } @else { — }</dd> }
+          </div>
         </dl>
         @if (r.observaciones) {
           <div class="mt-5 border-t border-zinc-100 pt-4 text-sm"><span class="text-zinc-500">Observaciones:</span> {{ r.observaciones }}</div>
@@ -116,7 +125,7 @@
         }
         <div class="overflow-x-auto">
           <table class="tbl">
-            <thead><tr><th class="th">Nombre</th><th class="th">Tipo doc.</th><th class="th">N° documento</th><th class="th">Nacionalidad</th><th class="th">Nacimiento</th><th class="th"></th></tr></thead>
+            <thead><tr><th class="th">Nombre</th><th class="th">Tipo doc.</th><th class="th">N° documento</th><th class="th">Nacionalidad</th><th class="th">Nacimiento</th><th class="th min-w-[200px]">Para el viaje</th><th class="th"></th></tr></thead>
             <tbody>
               @for (p of pasajeros(); track p.pasajeroId) {
                 <tr>
@@ -125,7 +134,8 @@
                   <td class="td">{{ p.numeroDocumento }}</td>
                   <td class="td">{{ p.nacionalidad }}</td>
                   <td class="td">{{ p.fechaNacimiento | date:'dd/MM/yyyy' }}</td>
-                  <td class="td text-right">@if (gestiona && abierta()) { <button type="button" class="icon-btn-danger" data-tip="Quitar pasajero" aria-label="Quitar pasajero" (click)="quitarPasajero(p.pasajeroId, p.nombreCompleto)"><app-icon name="trash" size="w-4 h-4" /></button> }</td>
+                  <td class="td text-xs text-zinc-600">{{ resumenViaje(p) || '—' }}</td>
+                  <td class="td whitespace-nowrap text-right">@if (gestiona && abierta()) { <button type="button" class="icon-btn" data-tip="Datos para el viaje" aria-label="Datos para el viaje" (click)="viajeDe.set(p)"><app-icon name="edit" size="w-4 h-4" /></button> <button type="button" class="icon-btn-danger" data-tip="Quitar pasajero" aria-label="Quitar pasajero" (click)="quitarPasajero(p.pasajeroId, p.nombreCompleto)"><app-icon name="trash" size="w-4 h-4" /></button> }</td>
                 </tr>
               }
             </tbody>
@@ -226,4 +236,8 @@
       </div>
     </aside>
   </div>
+}
+
+@if (viajeDe(); as p) {
+  <app-datos-viaje [nombre]="p.nombreCompleto" [valor]="p" [ocupado]="store.ocupado()" (guardar)="guardarViaje($event)" (cerrar)="viajeDe.set(null)" />
 }
